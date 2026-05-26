@@ -1,0 +1,3471 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[必填] 替换为 PPT 标题 · Deck Title</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;600&family=Noto+Sans+SC:wght@200;300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* ============ 主题色(默认: 🔵 克莱因蓝 IKB) ============
+       切换主题: 从 references/themes-swiss.md 复制对应的 :root 块
+       整体替换标有"主题色"注释的所有变量,其他散落的 var() 引用无需逐处改 */
+    --paper:#fafaf8;          /* 主底色: 高级灰白 */
+    --paper-rgb:250,250,248;
+    --ink:#0a0a0a;            /* 文字主色: 近黑 */
+    --ink-rgb:10,10,10;
+    --grey-1:#f0f0ee;         /* 浅灰底 */
+    --grey-2:#d4d4d2;         /* 中灰(分割线) */
+    --grey-3:#737373;         /* 暗灰(辅助文字) */
+    --accent:#002FA7;         /* 高亮色: 克莱因蓝 IKB */
+    --accent-rgb:0,47,167;
+    --accent-on:#ffffff;      /* accent 上的反色文字 */
+    --accent-bright:#5B7BFF;  /* 暗底高亮: IKB 提亮版 */
+
+    /* ============ Carbon 文本角色 token (role-based,代替 opacity) ============
+       亮底:  primary 主文 / secondary 次文 / helper 辅助 / placeholder 占位
+       暗底:  inverse 自动反向 */
+    --text-primary:#0a0a0a;        /* = ink, 100% */
+    --text-secondary:#525252;      /* gray 70 */
+    --text-helper:#737373;         /* gray 60 */
+    --text-placeholder:#a3a3a3;    /* gray 40 */
+    --text-on-color:#ffffff;       /* accent/dark 反色 */
+    --border-subtle:#e0e0e0;       /* gray 20, 极细分隔 */
+    --border-strong:#a3a3a3;       /* gray 40, 强分隔 */
+
+    /* ============ 字体(跨主题固定) ============ */
+    --sans:"Inter","Helvetica Neue","Helvetica","Arial","Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;
+    --sans-zh:"PingFang SC","Hiragino Sans GB","Source Han Sans SC","Noto Sans SC","Microsoft YaHei UI","Microsoft YaHei","微软雅黑",sans-serif;
+    --mono:"JetBrains Mono","IBM Plex Mono","SF Mono","Cascadia Code","Consolas","Courier New",ui-monospace,monospace;
+
+    /* ============ Carbon 2x Grid 间距模数 (基础 8px) ============
+       参考: https://carbondesignsystem.com/elements/2x-grid/overview/
+       任何 padding/gap/margin 优先用这套 token,确保 8px 基线对齐 */
+    --sp-3:8px;     /* 02 token */
+    --sp-4:12px;    /* 03 */
+    --sp-5:16px;    /* 04 */
+    --sp-6:24px;    /* 05 */
+    --sp-7:32px;    /* 06 */
+    --sp-8:40px;    /* 07 */
+    --sp-9:48px;    /* 08 */
+    --sp-10:64px;   /* 09 */
+    --sp-11:80px;   /* 10 */
+    --sp-12:96px;   /* 11 */
+    --sp-13:160px;  /* 12 */
+
+    /* ============ Carbon Motion tokens ============
+       https://carbondesignsystem.com/guidelines/motion/overview/
+       两套体系:productive (功能) 短 + 锐 / expressive (叙事) 长 + 软 */
+    --ease-prod:cubic-bezier(.2,0,.38,.9);          /* productive standard */
+    --ease-exp:cubic-bezier(.4,.14,.3,1);            /* expressive standard */
+    --ease-entry-prod:cubic-bezier(0,0,.38,.9);     /* productive entrance */
+    --ease-entry-exp:cubic-bezier(0,0,.3,1);         /* expressive entrance */
+    --dur-fast-1:.07s;   /* 70ms */
+    --dur-fast-2:.11s;   /* 110ms */
+    --dur-mod-1:.15s;    /* 150ms */
+    --dur-mod-2:.24s;    /* 240ms */
+    --dur-slow-1:.4s;    /* 400ms */
+    --dur-slow-2:.7s;    /* 700ms */
+
+    /* 底部分页组件安全区: 主内容最低处不要进入这条区域 */
+    --nav-safe-bottom:8vh;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{
+    width:100%;height:100%;overflow:hidden;
+    background:var(--paper);color:var(--ink);
+    font-family:var(--sans),var(--sans-zh);
+    font-feature-settings:"ss01","cv11";
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility
+  }
+
+  /* ============ WebGL 网格背景 ============ */
+  canvas.bg{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block;opacity:.55;mix-blend-mode:multiply;pointer-events:none}
+  body.dark-bg canvas.bg{mix-blend-mode:screen;opacity:.42}
+  body.low-power canvas.bg,
+  body.low-power canvas.ascii-bg{display:none!important}
+
+  /* ============ Deck 容器 + 翻页 ============ */
+  #deck{position:fixed;inset:0;width:10000vw;height:100vh;display:flex;flex-wrap:nowrap;transition:transform .9s cubic-bezier(.77,0,.175,1);z-index:10;will-change:transform}
+  .slide{
+    width:100vw;height:100vh;flex:0 0 100vw;
+    position:relative;
+    padding:5.5vh 5vw 7vh 5vw;
+    display:flex;flex-direction:column;
+    overflow:hidden;
+    background:var(--paper);color:var(--ink);
+  }
+  .slide.grey{background:var(--grey-1)}
+  .slide.dark{background:var(--ink);color:var(--paper)}
+  .slide.dark .grey-only{display:none}
+  .slide.accent{background:var(--accent);color:var(--accent-on)}
+  .slide.accent .accent-block{background:var(--accent-on);color:var(--accent)}
+
+  /* Hero 页透出网格背景多一点 */
+  .slide.hero{background:transparent}
+  .slide.hero.grey{background:rgba(var(--paper-rgb),.86);backdrop-filter:blur(1px)}
+  .slide.hero.dark{background:rgba(var(--ink-rgb),.92);color:var(--paper)}
+
+  /* ============ 装饰: 极细分隔线 + 点阵矩阵 ============ */
+  .rule{width:100%;height:1px;background:currentColor;opacity:.18;margin:0}
+  .rule.thick{height:2px;opacity:.85}
+  .rule.accent{background:var(--accent);opacity:1;height:2px}
+  .rule.v{width:1px;height:100%;margin:0}
+
+  /* 点阵矩阵 (dot matrix) - 用 radial-gradient */
+  .dots{
+    background-image:radial-gradient(currentColor 1px, transparent 1px);
+    background-size:12px 12px;
+    background-position:0 0;
+    opacity:.18;
+  }
+  .dots-fine{
+    background-image:radial-gradient(currentColor 0.8px, transparent 0.8px);
+    background-size:8px 8px;
+    opacity:.14;
+  }
+  .dots-bold{
+    background-image:radial-gradient(currentColor 1.4px, transparent 1.4px);
+    background-size:18px 18px;
+    opacity:.22;
+  }
+
+  /* ============ Chrome (顶部 meta) + Foot (底部) ============ */
+  .chrome{
+    display:flex;justify-content:space-between;align-items:flex-start;
+    font-family:var(--mono);
+    font-size:14px;letter-spacing:.16em;text-transform:uppercase;
+    opacity:.7;margin-bottom:auto
+  }
+  .chrome .l,.chrome .r{display:flex;gap:1.6em;align-items:center}
+  .chrome .sep{width:24px;height:1px;background:currentColor;opacity:.5}
+
+  .foot{
+    margin-top:auto;
+    display:flex;justify-content:space-between;align-items:flex-end;
+    font-family:var(--mono);
+    font-size:14px;letter-spacing:.14em;text-transform:uppercase;
+    opacity:.55;
+    padding-top:2vh;
+    border-top:1px solid currentColor;
+    border-color:rgba(127,127,127,.25)
+  }
+  .foot .nb{font-family:var(--sans);font-weight:600;letter-spacing:.04em}
+
+  /* ============ Tag / Kicker / Meta 标签 ============ */
+  .kicker{
+    font-family:var(--mono);
+    font-size:14px;letter-spacing:.24em;text-transform:uppercase;
+    opacity:.65;margin-bottom:2.4vh;
+    display:inline-flex;align-items:center;gap:.8em
+  }
+  .kicker::before{
+    content:"";width:24px;height:1px;background:currentColor;opacity:.6
+  }
+  .kicker.no-line::before{display:none}
+  .kicker.accent{color:var(--accent);opacity:1;font-weight:600}
+
+  .tag{
+    display:inline-block;
+    font-family:var(--mono);
+    font-size:14px;letter-spacing:.18em;text-transform:uppercase;
+    padding:5px 10px;border:1px solid currentColor;opacity:.85
+  }
+  .tag.solid{background:currentColor;color:var(--paper);border-color:transparent}
+  .tag.accent{background:var(--accent);color:var(--accent-on);border-color:transparent;opacity:1}
+
+  /* ============ 标题层级 (无衬线 · 极轻字重 · 极致字号对比) ============ */
+  .h-hero{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:200;
+    font-size:11vw;
+    line-height:.92;
+    letter-spacing:-.04em;
+  }
+  .h-hero-zh{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:200;
+    font-size:8.4vw;
+    line-height:.96;
+    letter-spacing:-.025em;
+  }
+  .h-xl{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:200;
+    font-size:6vw;
+    line-height:1;
+    letter-spacing:-.03em;
+  }
+  .h-xl-zh{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:200;
+    font-size:5vw;
+    line-height:1.05;
+    letter-spacing:-.025em;
+  }
+  .h-md{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:300;
+    font-size:2.6vw;
+    line-height:1.18;
+    letter-spacing:-.015em;
+  }
+  .h-sub{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:400;
+    font-size:2.2vw;
+    line-height:1.3;
+    letter-spacing:-.01em;
+    opacity:.7;
+  }
+
+  /* ============ 正文 / 引语 / 元数据 ============ */
+  .lead{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:400;
+    font-size:1.55vw;
+    line-height:1.4;
+    letter-spacing:-.005em;
+    opacity:.86;
+  }
+  .body{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:400;
+    font-size:max(18px,1.08vw);
+    line-height:1.6;
+    letter-spacing:0;
+    opacity:.78;
+  }
+  .body-sm{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:400;
+    font-size:max(16px,.92vw);
+    line-height:1.55;
+    opacity:.7;
+  }
+  .meta{
+    font-family:var(--mono);
+    font-size:max(14px,.82vw);
+    letter-spacing:.18em;text-transform:uppercase;
+    opacity:.6;
+  }
+  .meta-row{
+    display:flex;gap:1.4em;align-items:baseline;flex-wrap:wrap;
+    font-family:var(--mono);
+    font-size:max(14px,.88vw);letter-spacing:.16em;text-transform:uppercase;
+    opacity:.65;
+  }
+  .meta-row span:not(.dot){display:inline-block}
+  .meta-row .dot{
+    display:inline-block;width:4px;height:4px;border-radius:50%;
+    background:currentColor;opacity:.5;vertical-align:middle
+  }
+
+  /* ============ KPI Hero (视觉英雄数据) ============ */
+  .kpi-hero{
+    font-family:var(--sans);
+    font-weight:800;
+    font-size:22vw;
+    line-height:.82;
+    letter-spacing:-.05em;
+    font-feature-settings:"tnum","ss01";
+  }
+  .kpi-hero .unit{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:500;
+    font-size:.18em;
+    letter-spacing:0;
+    opacity:.5;
+    margin-left:.12em;
+    vertical-align:.5em;
+  }
+  .kpi-hero.accent{color:var(--accent)}
+  .kpi-big{
+    font-family:var(--sans);
+    font-weight:800;
+    font-size:11vw;
+    line-height:.85;
+    letter-spacing:-.04em;
+    font-feature-settings:"tnum"
+  }
+  .kpi-mid{
+    font-family:var(--sans);
+    font-weight:700;
+    font-size:6vw;
+    line-height:.88;
+    letter-spacing:-.03em;
+    font-feature-settings:"tnum"
+  }
+
+  /* ============ Stat Card (数据卡片 · 极简) ============ */
+  .stat-card{
+    display:flex;flex-direction:column;
+    gap:.6vh;align-items:flex-start;
+    padding-top:1.6vh;
+    border-top:2px solid currentColor;
+  }
+  .stat-card.thin{border-top-width:1px;border-color:rgba(127,127,127,.4)}
+  .stat-card.accent-top{border-top-color:var(--accent);border-top-width:3px}
+  .stat-card .stat-label{
+    font-family:var(--mono);
+    font-size:max(14px,.82vw);
+    letter-spacing:.24em;text-transform:uppercase;
+    opacity:.6;
+  }
+  .stat-card .stat-nb{
+    font-family:var(--sans);
+    font-weight:800;
+    font-size:5.6vw;
+    line-height:.88;
+    letter-spacing:-.035em;
+    font-feature-settings:"tnum";
+    margin-top:.4vh;
+  }
+  .stat-card .stat-nb .stat-unit{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:500;
+    font-size:.32em;
+    letter-spacing:0;
+    opacity:.6;
+    margin-left:.14em;
+    vertical-align:.4em;
+  }
+  .stat-card .stat-note{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:400;
+    font-size:max(16px,.98vw);
+    line-height:1.5;
+    opacity:.7;
+    margin-top:.6vh;
+  }
+  .grid-4 .stat-card .stat-nb{font-size:4.6vw}
+  .grid-3 .stat-card .stat-nb{font-size:6.4vw}
+  .grid-6 .stat-card .stat-nb{font-size:4vw}
+
+  /* ============ Accent Block (高亮色块包裹内容) ============ */
+  .accent-block{
+    background:var(--accent);color:var(--accent-on);
+    padding:2.4vh 2vw;
+  }
+  .accent-block.tight{padding:1.4vh 1.4vw}
+  .accent-block .h-md,.accent-block .h-xl,.accent-block .kpi-mid{color:var(--accent-on)}
+
+  .ink-block{
+    background:var(--ink);color:var(--paper);
+    padding:2.4vh 2vw
+  }
+  .grey-block{
+    background:var(--grey-1);
+    padding:2.4vh 2vw
+  }
+
+  /* 高亮文字 (mark 风格) */
+  .mark{
+    background:var(--accent);color:var(--accent-on);
+    padding:0 .2em;
+    box-decoration-break:clone;
+    -webkit-box-decoration-break:clone;
+  }
+  .mark.ink{background:var(--ink);color:var(--paper)}
+  .underline-accent{
+    background-image:linear-gradient(to bottom, transparent 70%, var(--accent) 70%, var(--accent) 96%, transparent 96%);
+    padding:0 .05em
+  }
+
+  /* ============ Pipeline / Step ============ */
+  .pipeline-section{margin-top:3.2vh;padding-top:2.2vh;border-top:1px solid rgba(127,127,127,.3)}
+  .pipeline-section:first-of-type{border-top:0;padding-top:0;margin-top:2.4vh}
+  .pipeline-label{
+    font-family:var(--mono);
+    font-size:max(14px,.84vw);
+    letter-spacing:.24em;text-transform:uppercase;
+    opacity:.6;margin-bottom:1.8vh;
+  }
+  .pipeline{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:1vw;
+  }
+  .pipeline[data-cols="3"]{grid-template-columns:repeat(3,1fr)}
+  .pipeline[data-cols="4"]{grid-template-columns:repeat(4,1fr)}
+  .pipeline[data-cols="6"]{grid-template-columns:repeat(6,1fr)}
+  .step{
+    display:flex;flex-direction:column;gap:.6vh;
+    padding-top:1.2vh;
+    border-top:2px solid currentColor;
+  }
+  .step.accent-top{border-top-color:var(--accent);border-top-width:3px}
+  .step-nb{
+    font-family:var(--mono);
+    font-weight:500;
+    font-size:max(14px,1vw);
+    opacity:.5;letter-spacing:.04em
+  }
+  .step-title{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:700;
+    font-size:1.4vw;
+    letter-spacing:-.01em;
+    line-height:1.2;
+  }
+  .step-desc{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:400;
+    font-size:max(16px,.94vw);
+    line-height:1.45;
+    opacity:.7;
+  }
+
+  /* ============ 网格系统 (模块化网格) ============ */
+  .frame{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .frame.grid-2-7-5,
+  .frame.grid-2-6-6,
+  .frame.grid-2-8-4,
+  .frame.grid-2-4-8,
+  .frame.grid-3-3,
+  .frame.grid-12,
+  .frame.grid-6,
+  .frame.grid-4,
+  .frame.grid-3{display:grid}
+
+  /* 12 列模块化网格 (瑞士风核心) */
+  .grid-12{
+    display:grid;
+    grid-template-columns:repeat(12,1fr);
+    gap:2vh 1.2vw;
+    align-items:start;
+  }
+  .span-2{grid-column:span 2}
+  .span-3{grid-column:span 3}
+  .span-4{grid-column:span 4}
+  .span-5{grid-column:span 5}
+  .span-6{grid-column:span 6}
+  .span-7{grid-column:span 7}
+  .span-8{grid-column:span 8}
+  .span-9{grid-column:span 9}
+  .span-12{grid-column:span 12}
+
+  /* 经典分栏 */
+  .grid-2-7-5{display:grid;grid-template-columns:7fr 5fr;gap:3vw 4vh;align-items:start}
+  .grid-2-6-6{display:grid;grid-template-columns:1fr 1fr;gap:3vw 4vh;align-items:start}
+  .grid-2-8-4{display:grid;grid-template-columns:8fr 4fr;gap:3vw 4vh;align-items:start}
+  .grid-2-4-8{display:grid;grid-template-columns:4fr 8fr;gap:3vw 4vh;align-items:start}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:3vw 4vh;align-items:start}
+  .grid-3-3{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(0,1fr);gap:2.4vh 2vw}
+  .grid-4{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:3vh 3vw;flex:1;align-content:center}
+  .grid-6{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:3vh 2.4vw;flex:1;align-content:center}
+
+  /* 工具类 */
+  .col{display:flex;flex-direction:column;gap:2vh}
+  .row{display:flex;align-items:center;gap:2vw}
+  .fill{flex:1}
+  .center{align-items:center;justify-content:center;text-align:center}
+  .right{text-align:right;justify-self:end}
+  .top{align-self:start}
+  .bottom{align-self:end}
+  .va-center{align-self:center}
+  .nowrap{white-space:nowrap}
+
+  /* 非对称定位 */
+  .pos-absolute{position:absolute}
+  .bottom-left{position:absolute;left:5vw;bottom:8vh;max-width:50vw}
+  .bottom-right{position:absolute;right:5vw;bottom:8vh;max-width:50vw;text-align:right}
+  .top-right{position:absolute;right:5vw;top:5.5vh;text-align:right}
+  .top-left{position:absolute;left:5vw;top:5.5vh}
+
+  /* ============ Callout (引用框 · 极简) ============ */
+  .callout{
+    padding:2vh 2vw;
+    border-left:3px solid var(--accent);
+    font-family:var(--sans),var(--sans-zh);
+    font-size:max(14px,1vw);
+    line-height:1.55;
+    opacity:.9;
+  }
+  .callout.ink{border-left-color:currentColor}
+  .callout .cite,.callout .callout-src{
+    display:block;margin-top:1.2vh;
+    font-family:var(--mono);
+    font-size:14px;letter-spacing:.16em;text-transform:uppercase;
+    opacity:.6;
+  }
+
+  /* ============ Icons (Lucide via CDN) ============ */
+  .ico{width:1em;height:1em;display:inline-block;vertical-align:-.12em;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .ico-lg,.ico-md,.ico-sm{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+  .ico-lg{width:2.4vw;height:2.4vw;stroke-width:1.4;display:inline-block}
+  .ico-md{width:1.6vw;height:1.6vw;stroke-width:1.6;display:inline-block;vertical-align:-.4em}
+  .ico-sm{width:1vw;height:1vw;stroke-width:1.8;display:inline-block;vertical-align:-.15em;opacity:.7}
+
+  /* ============ 几何小图标 (装饰) ============ */
+  .geo-dot{width:.7vw;height:.7vw;border-radius:50%;background:var(--accent);display:inline-block;vertical-align:middle}
+  .geo-square{width:.7vw;height:.7vw;background:var(--accent);display:inline-block;vertical-align:middle}
+  .geo-line{width:2vw;height:2px;background:var(--accent);display:inline-block;vertical-align:middle}
+  .geo-circle-o{width:.9vw;height:.9vw;border:2px solid currentColor;border-radius:50%;display:inline-block;vertical-align:middle}
+
+  /* ============ 图片 frame-img ============ */
+  .frame-img{overflow:hidden;position:relative;background:var(--paper);box-sizing:border-box;width:100%}
+  .slide.dark .frame-img{background:rgba(255,255,255,.06)}
+  .frame-img > img{width:100%;height:100%;object-fit:cover;object-position:center center;display:block}
+  .frame-img.fit-contain > img{object-fit:contain;object-position:center center}
+  .frame-img.pos-top > img{object-position:top center}
+  .frame-img.pos-face > img{object-position:center 35%}
+  .frame-img.r-16x9{aspect-ratio:16/9;max-height:64vh}
+  .frame-img.r-21x9{aspect-ratio:21/9;max-height:54vh}
+  .frame-img.r-16x10{aspect-ratio:16/10;max-height:56vh}
+  .frame-img.r-4x3{aspect-ratio:4/3;max-height:56vh}
+  .frame-img.r-3x2{aspect-ratio:3/2;max-height:46vh}
+  .frame-img.r-3x4{aspect-ratio:3/4;max-height:60vh}
+  .frame-img.r-1x1{aspect-ratio:1/1;max-height:50vh}
+  .frame-img.h-16{height:16vh}
+  .frame-img.h-18{height:18vh}
+  .frame-img.h-22{height:22vh}
+  .frame-img.h-26{height:26vh}
+  .frame-img.h-28{height:28vh}
+  .frame-img.h-32{height:32vh}
+  .frame-img.swiss-lined{border-top:2px solid var(--accent)}
+  .frame-img.swiss-keyline{border:0}
+
+  /* P22 Image Hero: 下半屏内容区必须和图片拉开距离,不要贴在图下沿 */
+  .image-hero-body{
+    display:grid;grid-template-columns:6fr 6fr;gap:3vw;
+    padding:6.6vh 5vw 4.4vh;flex:1;align-content:start
+  }
+  .image-hero-stats{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:2vw;align-items:start
+  }
+  .img-cap{
+    display:block;margin-top:.8vh;
+    font-family:var(--mono);
+    font-size:max(14px,.82vw);
+    letter-spacing:.2em;text-transform:uppercase;
+    opacity:.6;
+  }
+  figure.frame-img,figure.tile{margin:0;display:flex;flex-direction:column;min-width:0}
+  figure.tile > .frame-img{flex:0 0 auto}
+
+  /* 瑞士风图文混排: 只用直角、发丝线、单一 accent；图像容器不加圆角/阴影 */
+  .swiss-img-split{display:grid;grid-template-columns:5fr 7fr;gap:3vw;align-items:start;flex:1;min-height:0}
+  .swiss-img-split.reverse{grid-template-columns:7fr 5fr}
+  .swiss-img-split.align-bottom{align-items:end}
+  .swiss-img-split.align-bottom .swiss-img-copy{align-self:end}
+  .swiss-img-split.align-image-bottom{align-items:end;padding-bottom:var(--nav-safe-bottom)}
+  .swiss-img-split.align-image-bottom .swiss-img-copy{align-self:end}
+  .swiss-img-split.align-image-bottom figure.tile{align-self:end;position:relative}
+  .swiss-img-split.align-image-bottom figure.tile > .swiss-img-caption{
+    position:absolute;left:0;right:0;top:calc(100% + var(--sp-4));margin-top:0
+  }
+  .nav-safe-bottom{padding-bottom:var(--nav-safe-bottom)}
+  .nav-safe-bottom-tight{padding-bottom:calc(var(--nav-safe-bottom) * .65)}
+  .swiss-img-copy{display:flex;flex-direction:column;gap:var(--sp-6);min-width:0}
+  .swiss-img-copy .rule{margin:0}
+  .swiss-img-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-5);align-items:start;margin-top:var(--sp-7)}
+  .swiss-img-grid.two{grid-template-columns:repeat(2,1fr)}
+  .swiss-img-grid.tight{margin-top:0}
+  .swiss-img-caption{
+    display:flex;justify-content:space-between;gap:var(--sp-5);
+    margin-top:var(--sp-4);
+    font-family:var(--mono);font-size:max(14px,.74vw);
+    letter-spacing:.16em;text-transform:uppercase;color:var(--text-helper);
+    border-top:1px solid var(--border-subtle);padding-top:var(--sp-4)
+  }
+  .swiss-img-caption strong{
+    font-family:var(--sans),var(--sans-zh);font-size:max(16px,.9vw);
+    font-weight:600;letter-spacing:0;text-transform:none;color:var(--text-primary)
+  }
+
+  /* ============ Bar Chart (扁平几何图表) ============ */
+  .bar-chart{display:flex;flex-direction:column;gap:1.4vh}
+  .bar-row{display:grid;grid-template-columns:8em 1fr 4em;gap:1.4vw;align-items:center}
+  .bar-row .bar-label{font-family:var(--mono);font-size:max(14px,.84vw);letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+  .bar-row .bar-track{height:14px;background:rgba(127,127,127,.18);position:relative}
+  .bar-row .bar-fill{height:100%;background:var(--accent);position:absolute;left:0;top:0}
+  .bar-row .bar-fill.ink{background:currentColor}
+  .bar-row .bar-value{font-family:var(--sans);font-weight:700;font-size:max(16px,1.05vw);text-align:right;font-feature-settings:"tnum"}
+
+  /* ============ 导航 ============ */
+  /* 底部分页导航: 仅保留方块本身,无背景无描边 */
+  #nav{position:fixed;left:50%;bottom:2vh;transform:translateX(-50%);z-index:30;display:flex;gap:10px;padding:0;background:transparent;border:0}
+  #nav .dot{width:6px;height:6px;background:rgba(0,0,0,.28);cursor:pointer;transition:all .25s ease;border:0;padding:0;border-radius:0}
+  #nav .dot:hover{background:rgba(0,0,0,.55)}
+  #nav .dot.active{background:var(--accent);width:18px}
+  body.dark-bg #nav .dot{background:rgba(255,255,255,.32)}
+  body.dark-bg #nav .dot.active{background:var(--accent)}
+
+  #hint{position:fixed;bottom:2.4vh;right:2.5vw;z-index:30;font-family:var(--mono);font-size:14px;letter-spacing:.14em;text-transform:uppercase;opacity:.4;color:var(--ink-tint, currentColor)}
+  body.dark-bg #hint{color:var(--paper);opacity:.4}
+  body.low-power #hint{color:var(--accent);opacity:.72}
+  body.dark-bg.low-power #hint{color:var(--paper);opacity:.72}
+
+  /* ESC 索引页: 动画元素强制可见 (覆盖 motion-ready 的 opacity:0) */
+  #overview [data-anim]{opacity:1!important;transform:none!important}
+  #overview .slide *{animation:none!important;transition:none!important}
+
+  /* 统一卡片样式 token: card-fill (默认灰底 · 中性) + card-ink (反转高对比) + card-accent (单一焦点) */
+  .card-fill{background:#f5f5f4;border:0;color:var(--text-primary)}
+  .card-ink{background:var(--ink);border:0;color:var(--paper)}
+  .card-ink .t-meta,.card-ink .t-cat{color:rgba(255,255,255,.6)}
+  .card-accent{background:var(--accent);border:0;color:var(--accent-on)}
+  .card-accent .t-meta,.card-accent .t-cat{color:var(--accent-on)}
+
+  /* ============ 动效 (与原模板一致) ============ */
+  [data-anim]{opacity:1}
+  body.motion-ready [data-anim]{opacity:0}
+  body.motion-ready [data-anim="left"]{transform:translateX(-24px)}
+  body.motion-ready [data-anim="right"]{transform:translateX(24px)}
+  body.motion-ready [data-anim="line"]{opacity:0;transform:translateY(10px)}
+  body.motion-ready [data-animate="pipeline"] [data-anim]{opacity:.15}
+  body.low-power #deck{transition:none!important}
+  body.low-power *,
+  body.low-power *::before,
+  body.low-power *::after{animation:none!important;transition:none!important}
+  body.low-power.motion-ready [data-anim],
+  body.low-power [data-anim]{opacity:1!important;transform:none!important}
+
+  /* ============================================================
+     ↓↓↓ V2 EXTENSIONS · Canvas Mode + 参考图新类
+     验证效果后沉淀回 template-swiss.html
+     ============================================================ */
+
+  /* Windows 适配:雅黑没有 ExtraLight 200,中文大字号字重补偿 */
+  body.is-win .name-mega,
+  body.is-win .num-mega,
+  body.is-win .kpi-thin,
+  body.is-win .tl-node .multi{
+    font-weight:300;letter-spacing:-.02em;
+  }
+  body.is-win [style*="font-weight:200"]{font-weight:300 !important}
+
+  /* 全屏铺满模式 · 关闭 WebGL · 卡片即页面 */
+  body.canvas-mode{background:var(--paper)}
+  body.canvas-mode canvas.bg{display:none !important}
+  body.canvas-mode .slide{background:var(--paper);padding:0;align-items:stretch;justify-content:stretch}
+  body.canvas-mode .slide.hero{background:var(--paper)}
+
+  .canvas-card{
+    width:100vw;
+    height:100vh;
+    background:var(--paper);color:var(--ink);
+    padding:5.6vh 5vw 4.4vh;
+    display:flex;flex-direction:column;
+    position:relative;overflow:hidden;
+    box-shadow:none;
+    border-radius:0;
+  }
+  .slide.dark .canvas-card{background:var(--ink);color:var(--paper)}
+  .slide.accent .canvas-card{background:var(--accent);color:var(--accent-on)}
+  .slide.grey .canvas-card{background:var(--grey-1);color:var(--ink)}
+  .slide.split .canvas-card{padding:0;flex-direction:row}
+
+  /* ============ ASCII 点阵呼吸场 · IKB 封面/封底专用 ============
+     用法:在 .canvas-card(或 split .half.b-accent)内首位插入 <canvas class="ascii-bg" aria-hidden="true">.
+     动画由本文件底部的 ASCII IIFE 自动启动,所有 canvas.ascii-bg 都会被扫到.
+     其他内容靠 .canvas-card > *:not(.ascii-bg){z-index:1} 自动浮在上层. */
+  canvas.ascii-bg{
+    position:absolute;inset:0;width:100%;height:100%;
+    pointer-events:none;z-index:0;
+    mix-blend-mode:screen;opacity:.92;
+  }
+  .canvas-card > *:not(.ascii-bg){position:relative;z-index:1}
+  .slide.accent .canvas-card .chrome-min{color:rgba(255,255,255,.62)}
+  .slide.accent .canvas-card .t-meta{color:rgba(255,255,255,.7)}
+  .split-half > .half.b-accent .chrome-min{color:rgba(255,255,255,.62)}
+
+  /* 编号目录页 · 超大数字 + 国家名风格 — 越大越细 */
+  .num-mega{
+    font-family:var(--sans);font-weight:200;
+    font-size:9vw;line-height:1;letter-spacing:-.04em;
+    font-feature-settings:"tnum"
+  }
+  .num-mega.thin{font-weight:200}
+  .name-mega{
+    font-family:var(--sans);font-weight:200;
+    font-size:9vw;line-height:1;letter-spacing:-.035em;
+  }
+  .name-mega.muted{color:var(--grey-3)}
+
+  /* 细体超大 KPI — 字号越大权重越低 */
+  .kpi-thin{
+    font-family:var(--sans);font-weight:200;
+    font-size:14vw;line-height:.92;letter-spacing:-.045em;
+    font-feature-settings:"tnum"
+  }
+  .kpi-thin .unit{font-size:.3em;font-weight:300;opacity:.55;margin-left:.15em;vertical-align:.6em}
+  .kpi-thin.accent{color:var(--accent)}
+  .kpi-thin-sm{
+    font-family:var(--sans);font-weight:250;
+    font-size:5.6vw;line-height:1.04;letter-spacing:-.03em;
+    font-feature-settings:"tnum"
+  }
+  .kpi-thin-sm .unit{font-size:.3em;font-weight:300;opacity:.55;margin-left:.12em;vertical-align:.45em}
+
+  /* 4 列细线 KPI 行 — 顶部一根 hairline,内部不再加竖线 */
+  /* 4 列 KPI: 用纵向分割线建立网格感 (Carbon 2x grid 模数) */
+  .kpi-row-4{
+    display:grid;grid-template-columns:repeat(4,1fr);
+    gap:0;padding-top:2.4vh;
+    border-top:1px solid var(--grey-2)
+  }
+  .kpi-row-4 > .kpi-cell{
+    padding:1.6vh 1.6vw 0;
+    border-left:1px solid var(--grey-2)
+  }
+  .kpi-row-4 > .kpi-cell:first-child{padding-left:0;border-left:none}
+  .kpi-cell .lbl{font-family:var(--mono);font-size:max(14px,.78vw);letter-spacing:.18em;text-transform:uppercase;opacity:.55;margin-bottom:1.2vh}
+  .kpi-cell .nb{font-family:var(--sans);font-weight:250;font-size:3.2vw;line-height:1;letter-spacing:-.025em;font-feature-settings:"tnum"}
+  .kpi-cell .nb .unit{font-size:.32em;font-weight:300;opacity:.6;margin-left:.1em;vertical-align:.4em}
+  .kpi-cell .note{font-family:var(--sans),var(--sans-zh);font-size:max(16px,.92vw);line-height:1.5;opacity:.7;margin-top:1.2vh}
+
+  /* 时间线轴 — 通用 axis token, 横纵共享
+     axis 列 = 24px 固定宽,dot 直径 8px,绝对居中在 axis 列中线 (12px)
+     虚线绝对定位 left:12px,与 dot 中心严格对齐 */
+  .timeline-v{
+    --tl-axis-w:24px;        /* axis 列固定宽度 */
+    --tl-dot:8px;            /* 圆点直径 */
+    position:relative;margin-top:var(--sp-7)
+  }
+  .timeline-v::before{
+    content:"";position:absolute;
+    left:calc(var(--tl-axis-w) / 2);
+    transform:translateX(-50%);
+    top:var(--sp-5);bottom:var(--sp-5);
+    width:1px;
+    background:repeating-linear-gradient(to bottom,currentColor 0 4px,transparent 4px 8px);
+    opacity:.35;pointer-events:none;z-index:0
+  }
+  .tl-node{
+    position:relative;
+    display:grid;
+    grid-template-columns:var(--tl-axis-w) minmax(0,7em) minmax(0,7.6em) 1fr;
+    gap:0 var(--sp-5);
+    align-items:center;
+    padding:var(--sp-7) 0
+  }
+  /* 进度点: 纯色实心圆,无背景无描边,精确居中在 axis 列中线 */
+  .tl-node .dot{
+    width:var(--tl-dot);height:var(--tl-dot);
+    border-radius:50%;
+    background:currentColor;
+    justify-self:center;
+    z-index:1
+  }
+  .tl-node.accent .dot{background:var(--accent)}
+  .tl-node .yr{
+    font-family:var(--mono);font-weight:500;
+    font-size:max(14px,1vw);letter-spacing:.04em
+  }
+  .tl-node .multi{
+    font-family:var(--sans);font-weight:200;
+    font-size:clamp(28px,2.8vw,56px);
+    line-height:.95;letter-spacing:-.025em;
+    white-space:nowrap;
+    overflow:hidden;
+    min-width:0
+  }
+  .tl-node .multi .unit{
+    font-size:.36em;font-weight:300;opacity:.6;
+    margin-left:.2em;
+    vertical-align:.42em;
+    letter-spacing:0
+  }
+  .tl-node.accent .multi{color:var(--accent)}
+  .tl-node .desc{
+    font-family:var(--sans),var(--sans-zh);
+    font-size:max(16px,.94vw);line-height:1.55;opacity:.78;
+    min-width:0
+  }
+
+  /* 横向时间线 (.timeline-h) — 与 .timeline-v 共享 axis token, 视觉语言一致 */
+  .timeline-h{
+    --tl-axis-w:8px;
+    --tl-dot:8px;
+    position:relative;
+    flex:1;
+    display:flex;align-items:center
+  }
+  .timeline-h::before{
+    content:"";position:absolute;
+    top:50%;left:5%;right:5%;height:1px;
+    transform:translateY(-50%);
+    background:repeating-linear-gradient(to right,currentColor 0 4px,transparent 4px 8px);
+    opacity:.35;pointer-events:none;z-index:0
+  }
+  .timeline-h .tl-row{
+    position:relative;width:100%;
+    display:grid;grid-template-columns:repeat(5,1fr);
+    align-items:center
+  }
+  .timeline-h .th-node{
+    position:relative;display:flex;justify-content:center
+  }
+  /* 横向 dot: 8px 纯色实心,无描边无阴影 (与 P2 保持一致) */
+  .timeline-h .th-node .dot{
+    width:var(--tl-dot);height:var(--tl-dot);
+    border-radius:50%;
+    background:var(--ink);
+    z-index:1;position:relative
+  }
+  .timeline-h .th-node.accent .dot{background:var(--accent)}
+  .timeline-h .th-node .label{
+    position:absolute;left:50%;transform:translateX(-50%);
+    width:13vw;text-align:center;
+    display:flex;flex-direction:column;gap:.4vh
+  }
+  .timeline-h .th-node.up .label{bottom:calc(50% + 22px)}
+  .timeline-h .th-node.down .label{top:calc(50% + 22px)}
+  .timeline-h .th-node .yr{
+    font-family:var(--mono);font-size:max(14px,.78vw);letter-spacing:.05em;
+    color:var(--text-helper);font-weight:500
+  }
+  .timeline-h .th-node.accent .yr{color:var(--accent)}
+  .timeline-h .th-node .name{
+    font-family:var(--sans);font-size:max(16px,1.05vw);font-weight:400;
+    color:var(--text-primary);line-height:1.2;letter-spacing:-.005em
+  }
+  .timeline-h .th-node.accent .name{color:var(--accent)}
+  .timeline-h .th-node .desc{
+    font-family:var(--sans),var(--sans-zh);font-size:max(14px,.84vw);
+    color:var(--text-secondary);font-weight:400;line-height:1.4
+  }
+
+  /* 几何图示 (参考图 5) — SVG-friendly 容器 */
+  .geo-icon{width:5vw;height:5vw;display:block;margin-bottom:2.2vh;color:var(--ink);flex-shrink:0}
+  .slide.dark .geo-icon{color:var(--paper)}
+  .geo-icon svg{width:100%;height:100%;overflow:visible}
+  .geo-icon .stroke{fill:none;stroke:currentColor;stroke-width:1.4}
+  .geo-icon .stroke-accent{fill:none;stroke:var(--accent);stroke-width:1.4}
+  .geo-icon .fill-accent{fill:var(--accent)}
+
+  /* 卡片网格 (参考图 1 卡片漂浮) — 在 canvas-card 内部再分卡 */
+  .sub-grid-3-2{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:1.4vh 1.4vw;flex:1;align-content:stretch;margin-top:3vh}
+  .sub-card{
+    background:var(--grey-1);
+    padding:2.4vh 1.6vw 2vh;
+    display:flex;flex-direction:column;
+    position:relative;border-radius:3px;
+    min-height:0
+  }
+  .slide.dark .sub-card{background:rgba(255,255,255,.06)}
+  .sub-card.accent{background:var(--accent);color:var(--accent-on)}
+  .sub-card.ink{background:var(--ink);color:var(--paper)}
+  .sub-card .nb-corner{
+    position:absolute;top:1.6vh;right:1.4vw;
+    font-family:var(--mono);font-size:max(14px,.8vw);
+    letter-spacing:.16em;opacity:.55
+  }
+  .sub-card .ttl{font-family:var(--sans),var(--sans-zh);font-weight:500;font-size:max(17px,1.5vw);line-height:1.2;letter-spacing:-.015em;margin-bottom:1vh}
+  .sub-card .desc{font-family:var(--sans),var(--sans-zh);font-size:max(16px,.94vw);line-height:1.55;opacity:.78;margin-top:auto}
+  .sub-card .lucide{width:2.4vw;height:2.4vw;stroke-width:1.4;color:currentColor;margin-bottom:1.6vh;flex-shrink:0}
+  .sub-card.accent .lucide{color:var(--accent-on)}
+
+  /* 三层架构纯色块拼图 (参考图 4 + 6) — 横排等高色块 */
+  .stack-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vw;flex:1;margin-top:6vh;align-items:stretch}
+  .stack-block{
+    display:flex;flex-direction:column;
+    padding:3.2vh 1.8vw 2.4vh;
+    position:relative;
+    min-height:0
+  }
+  .stack-block.b-accent{background:var(--accent);color:var(--accent-on)}
+  .stack-block.b-grey{background:var(--grey-1);color:var(--ink)}
+  .stack-block.b-ink{background:var(--ink);color:var(--paper)}
+  .stack-block .layer-nb{font-family:var(--mono);font-size:max(14px,.84vw);letter-spacing:.18em;opacity:.65;margin-bottom:auto}
+  .stack-block .layer-icon{margin-bottom:1.6vh}
+  .stack-block .layer-icon svg{width:3vw;height:3vw}
+  .stack-block .layer-icon .stroke{fill:none;stroke:currentColor;stroke-width:1.6}
+  .stack-block .layer-ttl{font-family:var(--sans),var(--sans-zh);font-weight:400;font-size:max(17px,2vw);line-height:1.1;margin-top:1vh;letter-spacing:-.02em}
+  .stack-block .layer-desc{font-family:var(--sans),var(--sans-zh);font-weight:400;font-size:max(16px,.94vw);line-height:1.55;opacity:.88;margin-top:1.4vh}
+  .stack-block .lucide{width:2.6vw;height:2.6vw;stroke-width:1.4;margin-bottom:1.6vh;flex-shrink:0}
+  .stack-block .layer-tag{font-family:var(--mono);font-size:max(14px,.74vw);letter-spacing:.16em;text-transform:uppercase;opacity:.7;margin-top:1.6vh;border-top:1px solid currentColor;padding-top:1vh}
+
+  /* 不等高柱状 KPI 塔 (参考图 6) */
+  .bar-towers{
+    display:grid;grid-template-columns:repeat(4,1fr);
+    gap:1.2vw;flex:1;align-items:end;margin-top:auto
+  }
+  .bar-tower{
+    display:flex;flex-direction:column;justify-content:flex-end;
+    min-height:0;height:100%
+  }
+  .bar-tower .cap{
+    background:var(--grey-1);
+    height:5.6vh;
+    display:flex;align-items:center;justify-content:center;
+    margin-bottom:.4vh
+  }
+  .bar-tower .cap svg{width:1.6vw;height:1.6vw;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .bar-tower .body-block{
+    flex:0 1 auto;
+    padding:2vh 1.2vw 2vh;
+    display:flex;flex-direction:column;justify-content:flex-end;
+    min-height:18vh
+  }
+  .bar-tower .body-block.h-1{min-height:22vh}
+  .bar-tower .body-block.h-2{min-height:30vh}
+  .bar-tower .body-block.h-3{min-height:38vh}
+  .bar-tower .body-block.h-4{min-height:46vh}
+  /* 默认所有 KPI 塔统一为浅描边卡 — 不抢戏;只有 .b-accent 突出为 IKB */
+  .bar-tower .body-block{background:var(--paper);color:var(--ink);border:1px solid var(--grey-2)}
+  .bar-tower .body-block.b-accent{background:var(--accent);color:var(--accent-on);border-color:var(--accent)}
+  .bar-tower .lbl{font-family:var(--mono);font-size:max(14px,.82vw);letter-spacing:.16em;text-transform:uppercase;opacity:.65;margin-bottom:1vh}
+  .bar-tower .nb{font-family:var(--sans);font-weight:250;font-size:max(20px,2.8vw);line-height:1;letter-spacing:-.03em;font-feature-settings:"tnum"}
+  .bar-tower .body-block.b-accent .nb{font-weight:300}
+  .bar-tower .nb .unit{font-size:.36em;font-weight:300;opacity:.7;margin-left:.08em;vertical-align:.4em}
+  .bar-tower .sub{font-family:var(--sans),var(--sans-zh);font-size:max(16px,.92vw);opacity:.75;margin-top:1.2vh;line-height:1.5}
+  .bar-tower .cap{background:var(--grey-1);color:var(--ink)}
+  .bar-tower .lucide{width:1.6vw;height:1.6vw;stroke-width:1.4}
+
+  /* ============ Carbon Productive Type Tokens ============
+     用于 PPT 中的"productive 时刻": 列表、表格行、说明文、章节标签
+     固定 px 字号,密集紧凑;与 vw-based 的 Expressive 巨字形成双极对比 */
+
+  /* category label / eyebrow / section tag — small, bold, uppercase */
+  .t-cat{
+    font-family:var(--mono);
+    font-size:14px;font-weight:600;
+    letter-spacing:.15em;text-transform:uppercase;
+    color:var(--text-helper);line-height:1.3
+  }
+  .t-cat.accent{color:var(--accent)}
+  .t-cat.on-dark{color:rgba(255,255,255,.78)}
+
+  /* page chrome / breadcrumb / running header — extra-small mono */
+  .t-meta{
+    font-family:var(--mono);
+    font-size:14px;font-weight:500;
+    letter-spacing:.14em;text-transform:uppercase;
+    color:var(--text-helper);line-height:1.45
+  }
+
+  /* helper / caption — secondary text */
+  .t-helper{
+    font-family:var(--sans),var(--sans-zh);
+    font-size:14px;font-weight:400;
+    color:var(--text-helper);line-height:1.5;
+    letter-spacing:.005em
+  }
+
+  /* body small — list items, table rows, captions */
+  .t-body-sm{
+    font-family:var(--sans),var(--sans-zh);
+    font-size:16px;font-weight:400;
+    color:var(--text-secondary);line-height:1.55;
+    letter-spacing:0
+  }
+
+  /* body — paragraphs, descriptions */
+  .t-body{
+    font-family:var(--sans),var(--sans-zh);
+    font-size:18px;font-weight:400;
+    color:var(--text-primary);line-height:1.5;
+    letter-spacing:-.005em
+  }
+
+  /* body emphasis — 强调正文 */
+  .t-body-emp{
+    font-family:var(--sans),var(--sans-zh);
+    font-size:18px;font-weight:600;       /* SemiBold per Carbon */
+    color:var(--text-primary);line-height:1.5;
+    letter-spacing:-.005em
+  }
+
+  /* productive heading — section title within slide */
+  .t-h-prod{
+    font-family:var(--sans),var(--sans-zh);
+    font-size:22px;font-weight:600;
+    color:var(--text-primary);line-height:1.4;
+    letter-spacing:-.01em
+  }
+
+  /* dark background variants */
+  .slide.dark .t-cat,.slide.dark .t-meta,.slide.dark .t-helper{color:rgba(255,255,255,.62)}
+  .slide.dark .t-body-sm{color:rgba(255,255,255,.78)}
+  .slide.dark .t-body,.slide.dark .t-body-emp,.slide.dark .t-h-prod{color:var(--paper)}
+  .split-half .half.b-ink .t-cat,.split-half .half.b-ink .t-meta,.split-half .half.b-ink .t-helper{color:rgba(255,255,255,.62)}
+  .split-half .half.b-ink .t-body-sm{color:rgba(255,255,255,.78)}
+  .split-half .half.b-ink .t-body,.split-half .half.b-ink .t-body-emp,.split-half .half.b-ink .t-h-prod{color:var(--paper)}
+
+  /* 斜杠点阵装饰 (参考图 6 左下) */
+  .hatch{
+    background-image:repeating-linear-gradient(135deg,currentColor 0 1px,transparent 1px 8px);
+    opacity:.55
+  }
+
+  /* ========== V3: 高级点阵装饰 — 圆点 / × 号 / 圆圈 ========== */
+  /* 实心圆点矩阵 — 用于大面积装饰 */
+  .dot-mat{
+    --d:14px;
+    background-image:radial-gradient(currentColor 1.4px,transparent 1.6px);
+    background-size:var(--d) var(--d);
+    background-position:0 0;
+    opacity:.5
+  }
+  .dot-mat.lg{--d:22px}
+  .dot-mat.xl{--d:34px}
+  .dot-mat.dense{--d:9px;opacity:.62}
+
+  /* 描边圆圈矩阵 — 工业感 */
+  .ring-mat{
+    --d:18px;
+    background-image:
+      radial-gradient(circle at 50% 50%,transparent 2px,currentColor 2px,currentColor 2.6px,transparent 2.7px);
+    background-size:var(--d) var(--d);
+    opacity:.55
+  }
+  .ring-mat.lg{--d:28px}
+
+  /* × 号矩阵 — SVG mask 实现真正的 × 网格平铺 */
+  .cross-mat{
+    --d:22px;
+    background-color:currentColor;
+    -webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'><g stroke='black' stroke-width='1.4' stroke-linecap='round' fill='none'><line x1='8' y1='8' x2='14' y2='14'/><line x1='14' y1='8' x2='8' y2='14'/></g></svg>");
+            mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'><g stroke='black' stroke-width='1.4' stroke-linecap='round' fill='none'><line x1='8' y1='8' x2='14' y2='14'/><line x1='14' y1='8' x2='8' y2='14'/></g></svg>");
+    -webkit-mask-size:var(--d) var(--d);
+            mask-size:var(--d) var(--d);
+    -webkit-mask-repeat:repeat;mask-repeat:repeat;
+    opacity:.42
+  }
+  .cross-mat.lg{--d:32px}
+
+  /* ========== V3: 几何水平柱状图 ========== */
+  /* 横向柱图: 标签列 + 柱体列 + 数值列 — 严格瑞士网格 */
+  .h-bar-chart{
+    display:grid;
+    grid-template-columns:11em minmax(0,1fr) 8em;
+    gap:1.6vh 1.6vw;
+    align-items:center;
+    margin-top:2.4vh;
+    font-feature-settings:"tnum"
+  }
+  .h-bar-chart .row-lbl{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:500;
+    font-size:max(14px,1vw);
+    letter-spacing:-.005em;
+    text-align:left
+  }
+  .h-bar-chart .row-track{
+    height:3.2vh;
+    background:var(--grey-1);
+    position:relative;
+    overflow:hidden
+  }
+  .h-bar-chart .row-fill{
+    height:100%;
+    background:var(--ink);
+    transition:width 1s cubic-bezier(.5,0,.2,1)
+  }
+  .h-bar-chart .row-fill.accent{background:var(--accent)}
+  .h-bar-chart .row-fill.grey{background:var(--grey-3)}
+  .h-bar-chart .row-val{
+    font-family:var(--sans);font-weight:250;
+    font-size:max(16px,1.5vw);
+    letter-spacing:-.02em;
+    line-height:1
+  }
+  .h-bar-chart .row-val .unit{
+    font-size:.5em;opacity:.55;font-weight:300;
+    margin-left:.15em;letter-spacing:.04em
+  }
+
+  /* 垂直柱图: 用于 KPI 对比页(章节 P8) */
+  .v-bar-chart{
+    display:grid;
+    grid-template-columns:repeat(var(--cols,4),1fr);
+    align-items:end;
+    gap:1.4vw;
+    height:50vh;
+    margin-top:3vh
+  }
+  .v-bar-chart .col{display:flex;flex-direction:column;gap:1.4vh;align-items:stretch;height:100%}
+  .v-bar-chart .col-bar{
+    flex:1 1 auto;
+    background:var(--grey-1);
+    border-top:2px solid var(--ink);
+    position:relative;
+    display:flex;align-items:flex-start;justify-content:center;
+    padding-top:1vh
+  }
+  .v-bar-chart .col-bar.accent{background:var(--accent);border-top-color:var(--accent);color:var(--accent-on)}
+  .v-bar-chart .col-bar.ink{background:var(--ink);color:var(--paper);border-top-color:var(--ink)}
+  .v-bar-chart .col-bar .v{
+    font-family:var(--sans);font-weight:250;
+    font-size:max(18px,1.6vw);letter-spacing:-.02em
+  }
+  .v-bar-chart .col-lbl{
+    font-family:var(--mono);font-size:max(14px,.78vw);
+    letter-spacing:.14em;text-transform:uppercase;opacity:.6;
+    text-align:center;flex:0 0 auto
+  }
+
+  /* 对仗对比双栏 (章节 P9) */
+  .duo-compare{
+    display:grid;grid-template-columns:1fr 1px 1fr;
+    gap:0 3.4vw;
+    flex:1;align-items:stretch;margin-top:8vh
+  }
+  .duo-compare .vrule{background:var(--grey-2);width:1px;align-self:stretch}
+  .duo-compare .col{display:flex;flex-direction:column;gap:1.6vh;padding:0 .4vw}
+  .duo-compare .col-tag{
+    font-family:var(--mono);font-size:max(14px,.78vw);
+    letter-spacing:.16em;text-transform:uppercase;
+    color:var(--grey-3);
+    display:flex;align-items:center;gap:.6vw
+  }
+  .duo-compare .col-tag .num{
+    font-weight:600;color:var(--ink);
+    border:1px solid var(--ink);
+    padding:.2em .6em;font-size:.92em
+  }
+  .duo-compare .col.accent .col-tag .num{color:var(--accent);border-color:var(--accent)}
+  .duo-compare .col-ttl{
+    font-family:var(--sans),var(--sans-zh);font-weight:200;
+    font-size:3.6vw;line-height:1;letter-spacing:-.03em
+  }
+  .duo-compare .col.accent .col-ttl{color:var(--accent)}
+  .duo-compare .col-desc{
+    font-family:var(--sans),var(--sans-zh);
+    font-size:max(16px,1.04vw);line-height:1.55;opacity:.78;
+    max-width:30vw
+  }
+  .duo-compare .col-list{
+    list-style:none;display:flex;flex-direction:column;gap:1vh;
+    margin-top:auto;padding-top:2vh;border-top:1px solid var(--grey-2)
+  }
+  .duo-compare .col-list li{
+    font-family:var(--sans),var(--sans-zh);
+    font-size:max(16px,.94vw);line-height:1.5;
+    padding-left:1.4em;position:relative
+  }
+  .duo-compare .col-list li::before{
+    content:"";position:absolute;left:0;top:.6em;
+    width:.5em;height:1px;background:currentColor;opacity:.55
+  }
+  .duo-compare .col.accent .col-list li::before{background:var(--accent);opacity:1}
+
+  /* 半屏 statement (参考图 7) */
+  .split-half{display:grid;grid-template-columns:1fr 1fr;gap:0;flex:1;align-items:stretch}
+  .split-half > .half{padding:5vh 3.4vw;display:flex;flex-direction:column;min-width:0}
+  .split-half > .half.r-border{border-left:1px solid rgba(127,127,127,.22)}
+  .split-half > .half.b-grey{background:var(--grey-1)}
+  .split-half > .half.b-accent{background:var(--accent);color:var(--accent-on)}
+  .split-half > .half.b-ink{background:var(--ink);color:var(--paper)}
+
+  /* 极简页眉 — t-meta 风格 (Carbon productive label-01) */
+  .canvas-card .chrome-min{
+    display:flex;justify-content:space-between;align-items:flex-start;
+    font-family:var(--mono);font-size:14px;font-weight:500;
+    letter-spacing:.14em;text-transform:uppercase;
+    color:var(--text-helper);
+    flex:0 0 auto;
+    margin-bottom:var(--sp-9);   /* 48px */
+  }
+  .canvas-card .chrome-min.tight{margin-bottom:var(--sp-7)}   /* 32px */
+  .canvas-card .chrome-min .l, .canvas-card .chrome-min .r{
+    max-width:48vw;line-height:1.5
+  }
+  .slide.dark .canvas-card .chrome-min,.split-half .half.b-ink .canvas-card .chrome-min{color:rgba(255,255,255,.62)}
+
+  /* 响应式降级 */
+  @media (max-width:900px){
+    .h-hero{font-size:16vw}
+    .h-hero-zh{font-size:13vw}
+    .h-xl{font-size:9vw}
+    .h-xl-zh{font-size:8vw}
+    .kpi-hero{font-size:32vw}
+    .kpi-big{font-size:16vw}
+    .pipeline{grid-template-columns:repeat(2,1fr)}
+    .grid-2-7-5,.grid-2-6-6,.grid-2-8-4,.grid-2-4-8{grid-template-columns:1fr}
+    .grid-12{grid-template-columns:repeat(6,1fr)}
+  }
+</style>
+</head>
+<body class="canvas-mode">
+<script>
+  // Windows 平台标记 — 雅黑没有 ExtraLight,需要字重补偿
+  if(/Win/i.test(navigator.platform || navigator.userAgentData?.platform || '')){
+    document.body.classList.add('is-win');
+  }
+  (function(){
+    const KEY = 'guizang-ppt-low-power';
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stored = localStorage.getItem(KEY);
+    window.__lowPowerMode = stored === '1' || (stored === null && reduced);
+    function updateHint(){
+      const hint = document.getElementById('hint');
+      if(hint) hint.textContent = `← → 翻页 · B ${window.__lowPowerMode ? '动态' : '静态'} · ESC 索引`;
+    }
+    window.__setLowPowerMode = function(on, opts={}){
+      window.__lowPowerMode = !!on;
+      document.body.classList.toggle('low-power', window.__lowPowerMode);
+      if(opts.persist !== false) localStorage.setItem(KEY, window.__lowPowerMode ? '1' : '0');
+      if(window.__lowPowerMode && document.getAnimations){
+        document.getAnimations().forEach(a=>a.cancel());
+      }
+      updateHint();
+      dispatchEvent(new CustomEvent('swiss-low-power-change', {detail:{on:window.__lowPowerMode}}));
+      if(window.__playSlide) window.__playSlide(window.__currentSlideIndex || 0);
+    };
+    document.body.classList.toggle('low-power', window.__lowPowerMode);
+    addEventListener('DOMContentLoaded', updateHint, {once:true});
+  })();
+</script>
+
+<canvas id="bg-grid" class="bg"></canvas>
+<div id="hint">← → 翻页 · B 静态 · ESC 索引</div>
+
+<div id="deck">
+
+
+<!-- S01 Cover -->
+<section class="slide accent" data-animate="hero">
+<div class="canvas-card">
+<canvas class="ascii-bg" aria-hidden="true"></canvas>
+<div class="chrome-min"><div class="l">AI × 數學規劃 · 市場分析報告</div><div class="r">賴春伸 · 2026-05-26 · 01 / 27</div></div>
+<div style="flex:1;display:grid;grid-template-rows:auto 1fr auto;gap:2.6vh">
+  <div class="t-meta" style="color:rgba(255,255,255,.78);letter-spacing:.22em">MARKET ANALYSIS · AI OPTIMIZATION MODELING</div>
+  <h1 style="align-self:center;font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(9.6vw,16vh);line-height:.93;letter-spacing:-.025em;color:#fff">AI × 數學規劃<br/><span style="font-style:italic;font-weight:300">市場分析</span></h1>
+  <div style="border-top:1px solid rgba(255,255,255,.22);padding-top:2vh;display:flex;flex-direction:column;gap:1.4vh">
+    <div class="lead" style="max-width:58ch;color:rgba(255,255,255,.86)">Gurobi · IBM · NVIDIA · OR-Tools 商業產品現況 × 本研究框架差異化 × 公司目標：Claude Code 建模 + Solver Parameter Tuning</div>
+    <div style="display:flex;justify-content:space-between"><div class="t-meta" style="color:rgba(255,255,255,.6)">NYCU 碩士論文延伸報告 · OMG Modeling Agent</div><div class="t-meta" style="color:rgba(255,255,255,.6)">← → 翻頁 · ESC 索引</div></div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S02 Agenda -->
+<section class="slide" data-animate="grid-reveal">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">目錄</div><div class="r">02 / 27</div></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:3vh">
+  <div><h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(5vw,8vh);letter-spacing:-.03em;line-height:.96">本報告三大主題</h2><div class="rule accent" style="margin-top:2vh"></div></div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2vw;flex:1;align-content:start">
+    <div data-anim="left" style="padding-top:2.4vh;border-top:3px solid var(--accent)">
+      <div class="t-cat accent" style="margin-bottom:1.6vh">PART 01 · SLIDES 03–13</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.4vw,5.6vh);line-height:.96;letter-spacing:-.02em;margin-bottom:1.6vh">市場分析</div>
+      <div class="t-body-sm" style="color:var(--text-secondary);line-height:1.7">Gurobi AI Modeling<br/>IBM CPLEX × watsonx<br/>NVIDIA cuOpt<br/>Google OR-Tools<br/>學術框架對比<br/>市場定位矩陣</div>
+    </div>
+    <div data-anim="left" style="padding-top:2.4vh;border-top:1px solid var(--grey-2)">
+      <div class="t-cat" style="margin-bottom:1.6vh;color:var(--text-helper)">PART 02 · SLIDES 14–20</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.4vw,5.6vh);line-height:.96;letter-spacing:-.02em;margin-bottom:1.6vh">本研究差異化</div>
+      <div class="t-body-sm" style="color:var(--text-secondary);line-height:1.7">vs 商業產品全比較<br/>核心差異 ① AMPL 中間層<br/>核心差異 ② 5-Stage Pipeline<br/>核心差異 ③ RAG + Few-Shot<br/>技術指標 90.7%<br/>限制誠實評估</div>
+    </div>
+    <div data-anim="left" style="padding-top:2.4vh;border-top:1px solid var(--grey-2)">
+      <div class="t-cat" style="margin-bottom:1.6vh;color:var(--text-helper)">PART 03 · SLIDES 21–27</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.4vw,5.6vh);line-height:.96;letter-spacing:-.02em;margin-bottom:1.6vh">公司目標</div>
+      <div class="t-body-sm" style="color:var(--text-secondary);line-height:1.7">Claude Code 建模<br/>Gemini → Claude 對比<br/>5-Stage Pipeline 對應<br/>Solver Parameter Tuning<br/>LLM 驅動調參流程<br/>三階段路線圖</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S03 Part1 Section Divider -->
+<section class="slide dark" data-animate="hero">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l" style="color:rgba(255,255,255,.55)">PART 01</div><div class="r" style="color:rgba(255,255,255,.55)">03 / 27</div></div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:2.4vh">
+  <div class="t-cat" style="color:rgba(255,255,255,.55);letter-spacing:.3em">MARKET ANALYSIS</div>
+  <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(8.4vw,14vh);line-height:.93;letter-spacing:-.03em;color:#fff">主要廠商<br/><span style="color:var(--accent-bright);font-style:italic">AI 建模</span><br/>應用現況</h2>
+  <div class="rule" style="opacity:.18;margin-top:1.6vh"></div>
+  <div class="t-body-sm" style="color:rgba(255,255,255,.55);max-width:44ch">涵蓋 Gurobi · IBM CPLEX · NVIDIA cuOpt · Google OR-Tools · 及主要學術框架</div>
+</div>
+</div>
+</section>
+
+<!-- S04 Market Overview -->
+<section class="slide grey" data-animate="grid-reveal">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">市場全景</div><div class="r">04 / 27</div></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:2.4vh">
+  <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(4vw,6.5vh);letter-spacing:-.025em">六大玩家 · 三種路線</h2>
+  <div class="rule accent"></div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1.4vw;flex:1;align-content:start;margin-top:.8vh">
+    <div data-anim="left" style="background:var(--accent);color:#fff;padding:2.4vh 1.8vw;display:flex;flex-direction:column;gap:1vh">
+      <div style="font-family:var(--mono);font-size:14px;letter-spacing:.18em;opacity:.75">COMMERCIAL</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(18px,1.4vw)">Gurobi</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(15px,.9vw);opacity:.88;line-height:1.5">ChatGPT Custom GPT + gurobipy<br/>學術/工程友善，建模導向</div>
+    </div>
+    <div data-anim="left" style="background:var(--ink);color:#fff;padding:2.4vh 1.8vw;display:flex;flex-direction:column;gap:1vh">
+      <div style="font-family:var(--mono);font-size:14px;letter-spacing:.18em;opacity:.75">COMMERCIAL</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(18px,1.4vw)">IBM CPLEX</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(15px,.9vw);opacity:.88;line-height:1.5">watsonx DO + Prompt Lab<br/>企業平台，ML+Opt 雙層架構</div>
+    </div>
+    <div data-anim="left" style="background:var(--grey-1);padding:2.4vh 1.8vw;display:flex;flex-direction:column;gap:1vh;border:1px solid var(--grey-2)">
+      <div style="font-family:var(--mono);font-size:14px;letter-spacing:.18em;color:var(--text-helper)">COMMERCIAL</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(18px,1.4vw)">NVIDIA cuOpt</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(15px,.9vw);color:var(--text-secondary);line-height:1.5">cuOpt AI Agent + NIM<br/>GPU 加速，VRP/物流專用</div>
+    </div>
+    <div data-anim="left" style="background:var(--grey-1);padding:2.4vh 1.8vw;display:flex;flex-direction:column;gap:1vh;border:1px solid var(--grey-2)">
+      <div style="font-family:var(--mono);font-size:14px;letter-spacing:.18em;color:var(--text-helper)">OPEN SOURCE</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(18px,1.4vw)">Google OR-Tools</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(15px,.9vw);color:var(--text-secondary);line-height:1.5">CP-SAT / GLOP / VRP<br/>Apache 2.0，無官方 LLM 整合</div>
+    </div>
+    <div data-anim="left" style="background:var(--grey-1);padding:2.4vh 1.8vw;display:flex;flex-direction:column;gap:1vh;border:1px solid var(--grey-2)">
+      <div style="font-family:var(--mono);font-size:14px;letter-spacing:.18em;color:var(--text-helper)">ACADEMIC</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(18px,1.4vw)">OptiMUS / OR-LLM</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(15px,.9vw);color:var(--text-secondary);line-height:1.5">GPT-4 / GPT-o1 驅動<br/>NLP4LP benchmark</div>
+    </div>
+    <div data-anim="left" style="background:var(--accent);color:#fff;padding:2.4vh 1.8vw;display:flex;flex-direction:column;gap:1vh;position:relative">
+      <div style="font-family:var(--mono);font-size:14px;letter-spacing:.18em;opacity:.75">本研究</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(18px,1.4vw)">OMG Modeling Agent</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(15px,.9vw);opacity:.88;line-height:1.5">AMPL + OptEngine C# + RAG<br/><strong>90.7% 準確率</strong>（NLP4LP 269 題）</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S05 Gurobi AI Modeling -->
+<section class="slide" data-animate="grid-reveal">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">Gurobi AI Modeling</div><div class="r">05 / 27</div></div>
+<div style="flex:1;display:grid;grid-template-columns:5fr 7fr;gap:3vw;align-items:start">
+  <div style="display:flex;flex-direction:column;gap:2.4vh">
+    <div><h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.8vw,6.4vh);letter-spacing:-.025em;line-height:.96">Gurobi<br/>AI Modeling</h2>
+    <div class="rule accent" style="margin-top:1.6vh"></div></div>
+    <div style="display:grid;grid-template-columns:1fr;gap:1.2vh">
+      <div style="padding:1.4vh 1.4vw;background:var(--grey-1)"><div class="t-cat" style="margin-bottom:.6vh">定位</div><div class="t-body-sm">學術 / 工程友善，LLM 降低 OR 門檻的入口工具</div></div>
+      <div style="padding:1.4vh 1.4vw;background:var(--grey-1)"><div class="t-cat" style="margin-bottom:.6vh">LLM</div><div class="t-body-sm">ChatGPT GPT-4o / o1（Custom GPT）</div></div>
+      <div style="padding:1.4vh 1.4vw;background:var(--grey-1)"><div class="t-cat" style="margin-bottom:.6vh">程式庫</div><div class="t-body-sm">gurobipy（Python），server-side 執行</div></div>
+      <div style="padding:1.4vh 1.4vw;background:var(--grey-1)"><div class="t-cat" style="margin-bottom:.6vh">主要用戶</div><div class="t-body-sm">軟體工程師、新手 OR 使用者</div></div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:2.4vh">
+    <div>
+      <div class="t-cat accent" style="margin-bottom:1.4vh">三個 Custom GPT 工具</div>
+      <div style="display:grid;grid-template-columns:1fr;gap:.8vh">
+        <div style="padding:1.4vh 1.4vw;border-left:3px solid var(--accent)"><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.05vw)">① Prompt Engineer GPT</div><div class="t-body-sm" style="margin-top:.4vh">問題拆解、語義澄清、數學符號對應</div></div>
+        <div style="padding:1.4vh 1.4vw;border-left:3px solid var(--accent)"><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.05vw)">② AI Modeling Assistant GPT</div><div class="t-body-sm" style="margin-top:.4vh">NL → 數學符號 → gurobipy → Solve → 解讀結果</div></div>
+        <div style="padding:1.4vh 1.4vw;border-left:3px solid var(--accent)"><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.05vw)">③ Gurobot GPT</div><div class="t-body-sm" style="margin-top:.4vh">互動式 Q&A，解答 gurobipy API 與建模問題</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="t-cat" style="color:var(--text-helper);margin-bottom:1.2vh">三大 LLM 技術</div>
+      <div style="display:flex;gap:1vw">
+        <div style="flex:1;padding:1.2vh 1vw;background:var(--grey-1);text-align:center"><div class="t-cat" style="margin-bottom:.4vh">Prompt Eng.</div><div class="t-body-sm">角色指派</div></div>
+        <div style="flex:1;padding:1.2vh 1vw;background:var(--grey-1);text-align:center"><div class="t-cat" style="margin-bottom:.4vh">Answer Eng.</div><div class="t-body-sm">輸出模板</div></div>
+        <div style="flex:1;padding:1.2vh 1vw;background:var(--grey-1);text-align:center"><div class="t-cat" style="margin-bottom:.4vh">CoT</div><div class="t-body-sm">先符號再程式碼</div></div>
+      </div>
+    </div>
+    <div style="padding:1.4vh 1.4vw;border:1px solid var(--grey-2)">
+      <div class="t-cat" style="color:var(--text-helper);margin-bottom:.8vh">⚠ 主要限制</div>
+      <div class="t-body-sm" style="line-height:1.7">資料送 OpenAI（資安疑慮）· 僅支援 ChatGPT，無法換 LLM<br/>無 AML 中間層（直接 gurobipy，Solver 鎖定）· 無 RAG</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S06 Gurobi Flow -->
+<section class="slide grey" data-animate="pipeline">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">Gurobi · 技術流程</div><div class="r">06 / 27</div></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:3vh">
+  <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.6vw,6vh);letter-spacing:-.025em">NL → gurobipy → 求解 · 端對端流程</h2>
+  <div class="rule accent"></div>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:1.2vw;flex:1;align-content:start;margin-top:1vh">
+    <div data-anim="left" style="display:flex;flex-direction:column;gap:1vh;padding-top:1.4vh;border-top:3px solid var(--accent)">
+      <div class="t-cat accent">STEP 01</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">問題描述</div>
+      <div class="t-body-sm" style="color:var(--text-secondary);line-height:1.6">自然語言描述 MILP / LP 問題，含約束、目標、資料</div>
+    </div>
+    <div data-anim="left" style="display:flex;flex-direction:column;gap:1vh;padding-top:1.4vh;border-top:2px solid var(--grey-2)">
+      <div class="t-cat">STEP 02</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">Prompt Engineer</div>
+      <div class="t-body-sm" style="color:var(--text-secondary);line-height:1.6">GPT 角色拆解問題，明確化變數、目標、約束語義</div>
+    </div>
+    <div data-anim="left" style="display:flex;flex-direction:column;gap:1vh;padding-top:1.4vh;border-top:2px solid var(--grey-2)">
+      <div class="t-cat">STEP 03</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">AI Modeling</div>
+      <div class="t-body-sm" style="color:var(--text-secondary);line-height:1.6">NL → 數學符號 → gurobipy 程式碼生成（CoT）</div>
+    </div>
+    <div data-anim="left" style="display:flex;flex-direction:column;gap:1vh;padding-top:1.4vh;border-top:2px solid var(--grey-2)">
+      <div class="t-cat">STEP 04</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">Server-side 執行</div>
+      <div class="t-body-sm" style="color:var(--text-secondary);line-height:1.6">ChatGPT Code Interpreter 執行 + 自動 Self-Correction</div>
+    </div>
+    <div data-anim="left" style="display:flex;flex-direction:column;gap:1vh;padding-top:1.4vh;border-top:2px solid var(--grey-2)">
+      <div class="t-cat">STEP 05</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">解讀輸出</div>
+      <div class="t-body-sm" style="color:var(--text-secondary);line-height:1.6">GPT 解讀最優解，以自然語言回傳決策建議</div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.4vw;margin-top:auto">
+    <div style="padding:1.6vh 1.4vw;background:#fff;border-left:3px solid var(--accent)">
+      <div class="t-cat accent" style="margin-bottom:.6vh">✓ 優點</div>
+      <div class="t-body-sm" style="line-height:1.7">零本地環境需求 · 適合 OR 新手快速上手 · ChatGPT 操作介面熟悉</div>
+    </div>
+    <div style="padding:1.6vh 1.4vw;background:#fff;border-left:1px solid var(--grey-2)">
+      <div class="t-cat" style="margin-bottom:.6vh;color:var(--text-helper)">✗ 限制</div>
+      <div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">Solver 綁定 Gurobi · 無 C# / Oracle 整合 · 資料外送 OpenAI</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S07 IBM CPLEX -->
+<section class="slide" data-animate="grid-reveal">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">IBM CPLEX × watsonx</div><div class="r">07 / 27</div></div>
+<div style="flex:1;display:grid;grid-template-columns:5fr 7fr;gap:3vw;align-items:start">
+  <div style="display:flex;flex-direction:column;gap:2.4vh">
+    <div><h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.8vw,6.2vh);letter-spacing:-.025em;line-height:.96">IBM CPLEX<br/>× watsonx DO</h2>
+    <div class="rule" style="margin-top:1.6vh;background:var(--ink);opacity:.85;height:2px"></div></div>
+    <div style="display:grid;gap:1vh">
+      <div style="padding:1.4vh 1.4vw;background:var(--grey-1)"><div class="t-cat" style="margin-bottom:.6vh">定位</div><div class="t-body-sm">企業 AI 決策平台，ML 預測 + 最佳化雙層架構</div></div>
+      <div style="padding:1.4vh 1.4vw;background:var(--grey-1)"><div class="t-cat" style="margin-bottom:.6vh">LLM</div><div class="t-body-sm">watsonx.ai 可選：Mixtral / Granite / GPT-4</div></div>
+      <div style="padding:1.4vh 1.4vw;background:var(--grey-1)"><div class="t-cat" style="margin-bottom:.6vh">程式庫</div><div class="t-body-sm">DOcplex（Python）/ OPL（專用 AML）</div></div>
+      <div style="padding:1.4vh 1.4vw;background:var(--grey-1)"><div class="t-cat" style="margin-bottom:.6vh">主要用戶</div><div class="t-body-sm">企業資料科學家、IT 部門、OR 顧問</div></div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:2.4vh">
+    <div>
+      <div class="t-cat" style="margin-bottom:1.2vh;color:var(--text-helper)">Hybrid AI 核心賣點</div>
+      <div style="display:flex;flex-direction:column;gap:.8vh">
+        <div style="padding:1.4vh 1.4vw;background:var(--ink);color:#fff">
+          <div style="font-family:var(--mono);font-size:14px;letter-spacing:.16em;opacity:.65;margin-bottom:.6vh">架構</div>
+          <div style="font-family:var(--sans),var(--sans-zh);font-size:max(16px,1.05vw);line-height:1.6">歷史資料 → ML 預測（需求/風險/價格）→ 預測值作為 CPLEX 參數 → 最佳決策</div>
+        </div>
+        <div style="padding:1.4vh 1.4vw;border-left:3px solid var(--ink)">
+          <div class="t-cat" style="margin-bottom:.6vh">Watson Studio Notebook</div>
+          <div class="t-body-sm">執行 DOcplex + CPLEX Solver + 結果視覺化報告</div>
+        </div>
+        <div style="padding:1.4vh 1.4vw;border-left:3px solid var(--ink)">
+          <div class="t-cat" style="margin-bottom:.6vh">DO Experiment UI（Beta）</div>
+          <div class="t-body-sm">無程式碼拖拉介面，非技術人員可操作</div>
+        </div>
+        <div style="padding:1.4vh 1.4vw;border-left:3px solid var(--ink)">
+          <div class="t-cat" style="margin-bottom:.6vh">Prompt Lab</div>
+          <div class="t-body-sm">自選 LLM 生成 DOcplex 程式碼，但無 RAG 補強</div>
+        </div>
+      </div>
+    </div>
+    <div style="padding:1.4vh 1.4vw;border:1px solid var(--grey-2)">
+      <div class="t-cat" style="color:var(--text-helper);margin-bottom:.8vh">⚠ 主要限制</div>
+      <div class="t-body-sm" style="line-height:1.7">平台學習曲線陡 · DO Experiment UI 仍 Beta · LLM 生成 DOcplex 需人工驗證 · 授權費用高</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S08 NVIDIA cuOpt -->
+<section class="slide grey" data-animate="grid-reveal">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">NVIDIA cuOpt</div><div class="r">08 / 27</div></div>
+<div style="flex:1;display:grid;grid-template-columns:5fr 7fr;gap:3vw;align-items:start">
+  <div style="display:flex;flex-direction:column;gap:2.4vh">
+    <div><h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.8vw,6.2vh);letter-spacing:-.025em;line-height:.96">NVIDIA<br/>cuOpt Agent</h2>
+    <div style="height:2px;background:linear-gradient(to right,#76b900,transparent);margin-top:1.6vh"></div></div>
+    <div style="display:grid;gap:1vh">
+      <div style="padding:1.4vh 1.4vw;background:#fff"><div class="t-cat" style="margin-bottom:.6vh">定位</div><div class="t-body-sm">GPU 加速求解，專注物流/供應鏈路由</div></div>
+      <div style="padding:1.4vh 1.4vw;background:#fff"><div class="t-cat" style="margin-bottom:.6vh">LLM</div><div class="t-body-sm">cuOpt AI Agent（NIM LLM agents 作 NL 前端）</div></div>
+      <div style="padding:1.4vh 1.4vw;background:#fff"><div class="t-cat" style="margin-bottom:.6vh">求解技術</div><div class="t-body-sm">GPU 加速（CUDA），非傳統 MILP Solver</div></div>
+      <div style="padding:1.4vh 1.4vw;background:#fff"><div class="t-cat" style="margin-bottom:.6vh">主要應用</div><div class="t-body-sm">VRP 路由最佳化、供應鏈調度、物流配送</div></div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:2.4vh">
+    <div>
+      <div class="t-cat" style="margin-bottom:1.4vh;color:var(--text-helper)">技術流程</div>
+      <div style="display:grid;grid-template-columns:1fr;gap:.8vh">
+        <div style="padding:1.4vh 1.4vw;background:#fff;border-left:3px solid #76b900"><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">NL 供應鏈需求描述</div><div class="t-body-sm" style="margin-top:.4vh">自然語言描述路由、配送約束</div></div>
+        <div style="padding:1.4vh 1.4vw;background:#fff;border-left:3px solid #76b900"><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">cuOpt AI Agent 處理</div><div class="t-body-sm" style="margin-top:.4vh">多個 LLM agents 協作，NL → cuOpt API Code</div></div>
+        <div style="padding:1.4vh 1.4vw;background:#fff;border-left:3px solid #76b900"><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">GPU 加速求解</div><div class="t-body-sm" style="margin-top:.4vh">秒級求解百萬變數規模問題</div></div>
+        <div style="padding:1.4vh 1.4vw;background:#fff;border-left:3px solid #76b900"><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">最佳化路由輸出</div><div class="t-body-sm" style="margin-top:.4vh">配送方案 / 排程結果</div></div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1vw">
+      <div style="padding:1.4vh 1.2vw;background:#fff;border-top:2px solid #76b900">
+        <div class="t-cat" style="margin-bottom:.6vh">✓ 優點</div>
+        <div class="t-body-sm" style="line-height:1.7">秒級大規模求解 · 開源授權 · 完整 NL→API pipeline</div>
+      </div>
+      <div style="padding:1.4vh 1.2vw;background:#fff;border-top:1px solid var(--grey-2)">
+        <div class="t-cat" style="color:var(--text-helper);margin-bottom:.6vh">✗ 限制</div>
+        <div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">非通用 MILP · 需 NVIDIA GPU · 不適合一般資源分配</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S09 Google OR-Tools -->
+<section class="slide" data-animate="grid-reveal">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">Google OR-Tools</div><div class="r">09 / 27</div></div>
+<div style="flex:1;display:grid;grid-template-columns:5fr 7fr;gap:3vw;align-items:start">
+  <div style="display:flex;flex-direction:column;gap:2.4vh">
+    <div><h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.8vw,6.2vh);letter-spacing:-.025em;line-height:.96">Google<br/>OR-Tools</h2>
+    <div style="height:2px;background:linear-gradient(to right,#4285F4,#34A853,#FBBC05,#EA4335);margin-top:1.6vh"></div></div>
+    <div style="display:grid;gap:1vh">
+      <div style="padding:1.4vh 1.4vw;background:var(--grey-1)"><div class="t-cat" style="margin-bottom:.6vh">定位</div><div class="t-body-sm">Google 開源 OR 工具包，Apache 2.0 完全免費</div></div>
+      <div style="padding:1.4vh 1.4vw;background:var(--grey-1)"><div class="t-cat" style="margin-bottom:.6vh">LLM 整合</div><div class="t-body-sm">❌ Google 官方無 LLM 建模整合（社群自接）</div></div>
+      <div style="padding:1.4vh 1.4vw;background:var(--grey-1)"><div class="t-cat" style="margin-bottom:.6vh">語言支援</div><div class="t-body-sm">C++核心 + Python / <strong>C#</strong> / Java wrapper</div></div>
+      <div style="padding:1.4vh 1.4vw;background:var(--grey-1)"><div class="t-cat" style="margin-bottom:.6vh">主要用途</div><div class="t-body-sm">排程、VRP/TSP、指派、Bin Packing、整數規劃</div></div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:2.4vh">
+    <div>
+      <div class="t-cat" style="margin-bottom:1.2vh;color:var(--text-helper)">四大核心 Solver</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.8vh">
+        <div style="padding:1.4vh 1.2vw;background:var(--grey-1);border-top:2px solid var(--accent)"><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1vw)">CP-SAT</div><div class="t-body-sm" style="margin-top:.4vh">約束規劃，排班/指派 SOTA</div></div>
+        <div style="padding:1.4vh 1.2vw;background:var(--grey-1);border-top:1px solid var(--grey-2)"><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1vw)">GLOP</div><div class="t-body-sm" style="margin-top:.4vh">Google 自研 LP solver</div></div>
+        <div style="padding:1.4vh 1.2vw;background:var(--grey-1);border-top:1px solid var(--grey-2)"><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1vw)">PDLP</div><div class="t-body-sm" style="margin-top:.4vh">大規模 LP，First-Order Method</div></div>
+        <div style="padding:1.4vh 1.2vw;background:var(--grey-1);border-top:1px solid var(--grey-2)"><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1vw)">VRP Routing</div><div class="t-body-sm" style="margin-top:.4vh">Vehicle Routing 專用</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="t-cat" style="margin-bottom:1vh;color:var(--text-helper)">社群 LLM 整合方式（非官方）</div>
+      <div style="padding:1.6vh 1.4vw;background:var(--grey-1);font-family:var(--mono);font-size:max(13px,.8vw);line-height:1.7;color:var(--text-secondary)">問題描述（NL）<br/>  → LLM（Claude / ChatGPT / Gemini，任選）<br/>  → 生成 OR-Tools CP-SAT Python 程式碼<br/>  → 本地執行（完全免費，無 Solver 授權費）</div>
+    </div>
+    <div style="padding:1.2vh 1.4vw;border:1px solid var(--grey-2)">
+      <div class="t-cat" style="color:var(--text-helper);margin-bottom:.6vh">⚠ 限制</div>
+      <div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">無內建 LLM 介面 · CP-SAT 非 MILP（建模方式不同）· 大型 MILP 效能不如 Gurobi/CPLEX</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+
+<!-- S10 OR-Tools CP-SAT Detail -->
+<section class="slide grey" data-animate="grid-reveal">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">OR-Tools · CP-SAT 詳解</div><div class="r">10 / 27</div></div>
+<div style="flex:1;display:grid;grid-template-columns:6fr 6fr;gap:3vw;align-items:start">
+  <div style="display:flex;flex-direction:column;gap:2.4vh">
+    <div><h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.4vw,5.8vh);letter-spacing:-.025em;line-height:.96">CP-SAT<br/>排班範例程式碼</h2><div class="rule accent" style="margin-top:1.4vh"></div></div>
+    <div style="background:var(--ink);color:#fff;padding:2.4vh 1.8vw;font-family:var(--mono);font-size:max(12px,.76vw);line-height:1.75;border-radius:0;flex:1">
+      <div style="color:#76b900;margin-bottom:.8vh"># LLM 可生成的 CP-SAT 程式碼</div>
+      <div style="color:rgba(255,255,255,.55)">from ortools.sat.python import cp_model</div>
+      <br/>
+      <div style="color:rgba(255,255,255,.55)">model = cp_model.CpModel()</div>
+      <div style="color:rgba(255,255,255,.55)">num_e, num_s = 3, 3  # 員工、班次</div>
+      <br/>
+      <div style="color:rgba(255,255,255,.55)">shifts = {}</div>
+      <div style="color:rgba(255,255,255,.55)">for e in range(num_e):</div>
+      <div style="color:rgba(255,255,255,.55)">&nbsp;&nbsp;for s in range(num_s):</div>
+      <div style="color:rgba(255,255,255,.55)">&nbsp;&nbsp;&nbsp;&nbsp;shifts[(e,s)] = model.<span style="color:#4285F4">NewBoolVar</span>(</div>
+      <div style="color:rgba(255,255,255,.55)">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;f'shift_e{e}_s{s}')</div>
+      <br/>
+      <div style="color:rgba(255,255,255,.55)"># 每班至少 1 人</div>
+      <div style="color:rgba(255,255,255,.55)">for s in range(num_s):</div>
+      <div style="color:rgba(255,255,255,.55)">&nbsp;&nbsp;model.<span style="color:#4285F4">AddAtLeastOne</span>(</div>
+      <div style="color:rgba(255,255,255,.55)">&nbsp;&nbsp;&nbsp;&nbsp;shifts[(e,s)] for e in range(num_e))</div>
+      <br/>
+      <div style="color:rgba(255,255,255,.55)">solver = cp_model.<span style="color:#4285F4">CpSolver</span>()</div>
+      <div style="color:rgba(255,255,255,.55)">status = solver.<span style="color:#FBBC05">Solve</span>(model)</div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:2vh">
+    <div><div class="t-cat" style="margin-bottom:1.2vh;color:var(--text-helper)">OR-Tools 與商業 Solver 的關係</div>
+    <div style="display:flex;flex-direction:column;gap:.8vh">
+      <div style="padding:1.4vh 1.4vw;background:#fff;border-left:3px solid #4285F4"><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.05vw)">可呼叫商業 Solver 後端</div><div class="t-body-sm" style="margin-top:.4vh">OR-Tools → CPLEX / Gurobi 作為後端（需授權）</div></div>
+      <div style="padding:1.4vh 1.4vw;background:#fff;border-left:3px solid #34A853"><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.05vw)">純開源路線完全免費</div><div class="t-body-sm" style="margin-top:.4vh">CP-SAT + GLOP + SCIP → 零授權費，適合新創</div></div>
+      <div style="padding:1.4vh 1.4vw;background:#fff;border-left:3px solid #FBBC05"><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.05vw)">C# Wrapper 可用</div><div class="t-body-sm" style="margin-top:.4vh">Google.OrTools NuGet 套件，與 ASP.NET Core 整合</div></div>
+    </div></div>
+    <div style="padding:1.6vh 1.4vw;background:var(--grey-1)">
+      <div class="t-cat" style="margin-bottom:1vh;color:var(--text-helper)">CP-SAT vs MILP 差異</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1vw">
+        <div><div class="t-cat accent" style="margin-bottom:.4vh">CP-SAT（約束規劃）</div><div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">陳述"什麼成立"<br/>排班/指派超強<br/>SearchForSolution 機制</div></div>
+        <div><div class="t-cat" style="margin-bottom:.4vh;color:var(--text-helper)">MILP（混整數規劃）</div><div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">陳述"最佳化目標"<br/>資源/預算最佳化<br/>Branch &amp; Bound</div></div>
+      </div>
+    </div>
+    <div style="padding:1.2vh 1.4vw;background:var(--grey-1)">
+      <div class="t-cat" style="color:var(--text-helper);margin-bottom:.6vh">公司適用情境</div>
+      <div class="t-body-sm" style="line-height:1.7">排班問題 → CP-SAT 極佳<br/>資源/預算最佳化 → 建議 Gurobi/CPLEX（論文 OptEngine）<br/>零成本 PoC → OR-Tools 純開源路線</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S11 Academic Frameworks -->
+<section class="slide" data-animate="grid-reveal">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">學術框架對比</div><div class="r">11 / 27</div></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:2.4vh">
+  <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.6vw,6vh);letter-spacing:-.025em">NLP4LP Benchmark · 準確率對比</h2>
+  <div class="rule accent"></div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1.4vw;margin-top:1vh">
+    <div data-anim="left" style="display:flex;flex-direction:column;padding-top:1.6vh;border-top:1px solid var(--grey-2)">
+      <div class="t-cat" style="margin-bottom:.8vh;color:var(--text-helper)">OptiMUS</div>
+      <div style="font-family:var(--sans);font-weight:200;font-size:min(6vw,10vh);line-height:1;letter-spacing:-.04em;color:var(--text-secondary)">86.6<span style="font-size:.4em;opacity:.6">%</span></div>
+      <div class="t-body-sm" style="color:var(--text-secondary);margin-top:1.2vh;line-height:1.7">機構：學術（Stanford）<br/>LLM：GPT-4<br/>輸出：Python PuLP/Gurobi<br/>特點：Modular LLM Agents</div>
+    </div>
+    <div data-anim="left" style="display:flex;flex-direction:column;padding-top:1.6vh;border-top:1px solid var(--grey-2)">
+      <div class="t-cat" style="margin-bottom:.8vh;color:var(--text-helper)">OR-LLM-Agent</div>
+      <div style="font-family:var(--sans);font-weight:200;font-size:min(6vw,10vh);line-height:1;letter-spacing:-.04em;color:var(--text-secondary)">SOTA<span style="font-size:.3em;opacity:.6;font-weight:400"> ComplexLP</span></div>
+      <div class="t-body-sm" style="color:var(--text-secondary);margin-top:1.2vh;line-height:1.7">機構：學術<br/>LLM：GPT-o1 / DeepSeek-R1<br/>輸出：Python<br/>特點：Reasoning LLM + 三階段分解</div>
+    </div>
+    <div data-anim="left" style="display:flex;flex-direction:column;padding-top:1.6vh;border-top:1px solid var(--grey-2)">
+      <div class="t-cat" style="margin-bottom:.8vh;color:var(--text-helper)">OptiTree</div>
+      <div style="font-family:var(--sans);font-weight:200;font-size:min(6vw,10vh);line-height:1;letter-spacing:-.04em;color:var(--text-secondary)">↑<span style="font-size:.4em;opacity:.6;font-weight:400"> 複雜題</span></div>
+      <div class="t-body-sm" style="color:var(--text-secondary);margin-top:1.2vh;line-height:1.7">機構：學術<br/>LLM：GPT-4<br/>輸出：Python<br/>特點：Tree-of-Thought 推理改善複雜問題</div>
+    </div>
+    <div data-anim="left" style="display:flex;flex-direction:column;padding-top:1.6vh;border-top:3px solid var(--accent)">
+      <div class="t-cat accent" style="margin-bottom:.8vh">本研究</div>
+      <div style="font-family:var(--sans);font-weight:800;font-size:min(6vw,10vh);line-height:1;letter-spacing:-.04em;color:var(--accent)">90.7<span style="font-size:.4em;opacity:.8">%</span></div>
+      <div class="t-body-sm" style="margin-top:1.2vh;line-height:1.7">機構：NYCU 碩士論文<br/>LLM：Gemini 2.0 Flash<br/>輸出：<strong>AMPL + C# OptEngine</strong><br/>特點：RAG + 5-Stage Pipeline</div>
+    </div>
+  </div>
+  <div style="margin-top:auto">
+    <div class="h-bar-chart">
+      <div class="row-lbl">本研究</div>
+      <div class="row-track"><div class="row-fill accent" style="width:90.7%"></div></div>
+      <div class="row-val">90.7<span class="unit">%</span></div>
+      <div class="row-lbl">OR-LLM-Agent</div>
+      <div class="row-track"><div class="row-fill grey" style="width:88%"></div></div>
+      <div class="row-val">SOTA</div>
+      <div class="row-lbl">OptiMUS</div>
+      <div class="row-track"><div class="row-fill grey" style="width:86.6%"></div></div>
+      <div class="row-val">86.6<span class="unit">%</span></div>
+    </div>
+    <div class="t-meta" style="margin-top:1.2vh;color:var(--text-helper)">NLP4LP Dataset · 269 IP/LP/MILP Problems</div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S12 Market Position Matrix -->
+<section class="slide dark" data-animate="grid-reveal">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l" style="color:rgba(255,255,255,.55)">市場定位矩陣</div><div class="r" style="color:rgba(255,255,255,.55)">12 / 27</div></div>
+<div style="flex:1;display:grid;grid-template-columns:6fr 6fr;gap:4vw;align-items:start">
+  <div style="display:flex;flex-direction:column;gap:2.4vh">
+    <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.8vw,6.4vh);letter-spacing:-.025em;color:#fff">六大玩家<br/>定位分析</h2>
+    <div style="height:1px;background:rgba(255,255,255,.2)"></div>
+    <div style="display:flex;flex-direction:column;gap:1.2vh">
+      <div style="display:flex;align-items:center;gap:1.4vw;padding:1.4vh 1.4vw;background:rgba(255,255,255,.06)">
+        <div style="width:12px;height:12px;background:var(--accent);flex-shrink:0"></div>
+        <div><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1vw);color:#fff">本研究（OMG）</div><div style="font-family:var(--sans),var(--sans-zh);font-size:max(13px,.82vw);color:rgba(255,255,255,.6);margin-top:.2vh">通用 MILP × 工程友善 × C# 原生</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:1.4vw;padding:1.4vh 1.4vw;background:rgba(255,255,255,.06)">
+        <div style="width:12px;height:12px;background:#fff;flex-shrink:0"></div>
+        <div><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1vw);color:#fff">IBM CPLEX</div><div style="font-family:var(--sans),var(--sans-zh);font-size:max(13px,.82vw);color:rgba(255,255,255,.6);margin-top:.2vh">通用 MILP × 企業平台，ML+Opt 整合</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:1.4vw;padding:1.4vh 1.4vw;background:rgba(255,255,255,.06)">
+        <div style="width:12px;height:12px;background:rgba(255,255,255,.4);flex-shrink:0"></div>
+        <div><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1vw);color:#fff">Gurobi</div><div style="font-family:var(--sans),var(--sans-zh);font-size:max(13px,.82vw);color:rgba(255,255,255,.6);margin-top:.2vh">通用 MILP × 工程友善，ChatGPT 鎖定</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:1.4vw;padding:1.4vh 1.4vw;background:rgba(255,255,255,.06)">
+        <div style="width:12px;height:12px;background:#76b900;flex-shrink:0"></div>
+        <div><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1vw);color:#fff">NVIDIA cuOpt</div><div style="font-family:var(--sans),var(--sans-zh);font-size:max(13px,.82vw);color:rgba(255,255,255,.6);margin-top:.2vh">特定領域（VRP）× GPU 高效能</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:1.4vw;padding:1.4vh 1.4vw;background:rgba(255,255,255,.06)">
+        <div style="width:12px;height:12px;background:#4285F4;flex-shrink:0"></div>
+        <div><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1vw);color:#fff">Google OR-Tools</div><div style="font-family:var(--sans),var(--sans-zh);font-size:max(13px,.82vw);color:rgba(255,255,255,.6);margin-top:.2vh">開源免費 × 無官方 LLM，社群自接</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:1.4vw;padding:1.4vh 1.4vw;background:rgba(255,255,255,.06)">
+        <div style="width:12px;height:12px;background:rgba(255,255,255,.25);flex-shrink:0;border:1px solid rgba(255,255,255,.4)"></div>
+        <div><div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1vw);color:#fff">OptiMUS / OR-LLM</div><div style="font-family:var(--sans),var(--sans-zh);font-size:max(13px,.82vw);color:rgba(255,255,255,.6);margin-top:.2vh">學術研究，NLP4LP Benchmark</div></div>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:2vh">
+    <div class="t-cat" style="color:rgba(255,255,255,.55);margin-bottom:.4vh">定位矩陣 · 通用性 × LLM 整合程度</div>
+    <div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);padding:2vh 1.8vw;font-family:var(--mono);font-size:max(12px,.74vw);line-height:1.9;color:rgba(255,255,255,.8)">
+      <div style="color:rgba(255,255,255,.4)">通用MILP ←──────────────→ 特定領域</div>
+      <div>&nbsp;</div>
+      <div>企業平台&nbsp;&nbsp;&nbsp;IBM CPLEX──┐</div>
+      <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;<span style="color:var(--accent-bright)">本研究↗</span></div>
+      <div>工程友善&nbsp;&nbsp;&nbsp;Gurobi─────┤&nbsp;&nbsp;&nbsp;AMPL+C# API</div>
+      <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#76b900">cuOpt</span></div>
+      <div>開源/學術&nbsp;&nbsp;OptiMUS───┤&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(VRP)</div>
+      <div>&nbsp;</div>
+      <div style="color:rgba(255,255,255,.4)">無LLM ←&nbsp;<span style="color:#4285F4">OR-Tools（社群）</span>&nbsp;→ 全自動LLM</div>
+    </div>
+    <div style="padding:1.6vh 1.4vw;background:rgba(255,255,255,.06);border-left:3px solid var(--accent)">
+      <div class="t-cat accent" style="margin-bottom:.8vh">本研究獨特定位</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(15px,.94vw);color:rgba(255,255,255,.88);line-height:1.7">✓ 通用 MILP（LP/IP/MILP 全支援）<br/>✓ 工程友善（C# ASP.NET 原生）<br/>✓ 完整 LLM Pipeline（5-Stage）<br/>✓ 開源可控（GitHub 公開）</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S13 Part 1 Summary -->
+<section class="slide" data-animate="grid-reveal">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">Part 1 · 小結</div><div class="r">13 / 27</div></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:2.4vh">
+  <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.6vw,6vh);letter-spacing:-.025em">市場現況 · 關鍵洞察</h2>
+  <div class="rule accent"></div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vw;flex:1;align-content:start">
+    <div data-anim="left" style="padding:2.4vh 1.6vw;border:1px solid var(--grey-2);display:flex;flex-direction:column;gap:1.2vh">
+      <div style="font-family:var(--sans);font-weight:800;font-size:min(5vw,8vh);color:var(--accent);line-height:1">①</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(17px,1.2vw)">商業廠商各有綁定</div>
+      <div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">Gurobi 鎖 OpenAI ChatGPT，IBM 鎖 watsonx，NVIDIA 鎖 GPU 基礎設施。無一支援 C# 原生輸出。</div>
+    </div>
+    <div data-anim="left" style="padding:2.4vh 1.6vw;border:1px solid var(--grey-2);display:flex;flex-direction:column;gap:1.2vh">
+      <div style="font-family:var(--sans);font-weight:800;font-size:min(5vw,8vh);color:var(--accent);line-height:1">②</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(17px,1.2vw)">無廠商公開準確率</div>
+      <div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">Gurobi、IBM 均未公開 LLM 建模準確率。本研究在 NLP4LP 269 題測得 90.7%，目前學術可查最高之一。</div>
+    </div>
+    <div data-anim="left" style="padding:2.4vh 1.6vw;border:1px solid var(--grey-2);display:flex;flex-direction:column;gap:1.2vh">
+      <div style="font-family:var(--sans);font-weight:800;font-size:min(5vw,8vh);color:var(--accent);line-height:1">③</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(17px,1.2vw)">AML 中間層是稀缺的</div>
+      <div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">僅 IBM 使用 OPL（專屬）。本研究是唯一採用 AMPL（通用標準）作中間層的框架，可跨 Solver 移植。</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S14 Part2 Section Divider -->
+<section class="slide accent" data-animate="hero">
+<div class="canvas-card">
+<canvas class="ascii-bg" aria-hidden="true"></canvas>
+<div class="chrome-min"><div class="l" style="color:rgba(255,255,255,.7)">PART 02</div><div class="r" style="color:rgba(255,255,255,.7)">14 / 27</div></div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:2.4vh">
+  <div class="t-cat" style="color:rgba(255,255,255,.75);letter-spacing:.3em">DIFFERENTIATION ANALYSIS</div>
+  <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(8vw,13.5vh);line-height:.93;letter-spacing:-.03em;color:#fff">本研究<br/><span style="font-style:italic;font-weight:300">框架差異化</span></h2>
+  <div style="height:1px;background:rgba(255,255,255,.25);margin-top:1.6vh"></div>
+  <div style="font-family:var(--sans),var(--sans-zh);font-size:max(17px,1.15vw);color:rgba(255,255,255,.82);max-width:46ch;line-height:1.6">本研究 OMG Modeling Agent vs 商業產品：三大核心技術差異、量化指標、誠實限制評估</div>
+</div>
+</div>
+</section>
+
+<!-- S15 Comparison Table -->
+<section class="slide grey" data-animate="grid-reveal">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">本研究 vs 商業產品</div><div class="r">15 / 27</div></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:2vh">
+  <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.4vw,5.8vh);letter-spacing:-.025em">全面比較矩陣</h2>
+  <div class="rule accent"></div>
+  <div style="flex:1;display:flex;flex-direction:column;gap:0;overflow:auto">
+    <div style="display:grid;grid-template-columns:2fr 2.2fr 2.2fr 2.2fr;gap:0;background:var(--ink);color:#fff;padding:.8vh 1vw">
+      <div style="font-family:var(--mono);font-size:max(13px,.8vw);letter-spacing:.12em">面向</div>
+      <div style="font-family:var(--mono);font-size:max(13px,.8vw);letter-spacing:.12em">Gurobi AI Modeling</div>
+      <div style="font-family:var(--mono);font-size:max(13px,.8vw);letter-spacing:.12em">IBM CPLEX</div>
+      <div style="font-family:var(--mono);font-size:max(13px,.8vw);letter-spacing:.12em;color:var(--accent-bright)">本研究</div>
+    </div>
+    <div style="display:grid;grid-template-columns:2fr 2.2fr 2.2fr 2.2fr;gap:0;padding:.7vh 1vw;border-bottom:1px solid var(--grey-2);background:#fff">
+      <div class="t-body-sm" style="font-weight:600">AML 中間層</div>
+      <div class="t-body-sm" style="color:var(--text-secondary)">❌ 直接 gurobipy</div>
+      <div class="t-body-sm" style="color:var(--text-secondary)">✅ OPL/DOcplex</div>
+      <div class="t-body-sm" style="color:var(--accent);font-weight:600">✅ AMPL（通用）</div>
+    </div>
+    <div style="display:grid;grid-template-columns:2fr 2.2fr 2.2fr 2.2fr;gap:0;padding:.7vh 1vw;border-bottom:1px solid var(--grey-2);background:var(--grey-1)">
+      <div class="t-body-sm" style="font-weight:600">LLM</div>
+      <div class="t-body-sm" style="color:var(--text-secondary)">ChatGPT（固定）</div>
+      <div class="t-body-sm" style="color:var(--text-secondary)">watsonx 自選</div>
+      <div class="t-body-sm" style="color:var(--accent);font-weight:600">Gemini（可換）</div>
+    </div>
+    <div style="display:grid;grid-template-columns:2fr 2.2fr 2.2fr 2.2fr;gap:0;padding:.7vh 1vw;border-bottom:1px solid var(--grey-2);background:#fff">
+      <div class="t-body-sm" style="font-weight:600">RAG 知識庫</div>
+      <div class="t-body-sm" style="color:var(--text-secondary)">❌</div>
+      <div class="t-body-sm" style="color:var(--text-secondary)">❌</div>
+      <div class="t-body-sm" style="color:var(--accent);font-weight:600">✅ AML templates</div>
+    </div>
+    <div style="display:grid;grid-template-columns:2fr 2.2fr 2.2fr 2.2fr;gap:0;padding:.7vh 1vw;border-bottom:1px solid var(--grey-2);background:var(--grey-1)">
+      <div class="t-body-sm" style="font-weight:600">Few-Shot CoT</div>
+      <div class="t-body-sm" style="color:var(--text-secondary)">基本 CoT</div>
+      <div class="t-body-sm" style="color:var(--text-secondary)">基本 Prompt</div>
+      <div class="t-body-sm" style="color:var(--accent);font-weight:600">✅ 5-Stage 結構化</div>
+    </div>
+    <div style="display:grid;grid-template-columns:2fr 2.2fr 2.2fr 2.2fr;gap:0;padding:.7vh 1vw;border-bottom:1px solid var(--grey-2);background:#fff">
+      <div class="t-body-sm" style="font-weight:600">程式碼語言</div>
+      <div class="t-body-sm" style="color:var(--text-secondary)">Python</div>
+      <div class="t-body-sm" style="color:var(--text-secondary)">Python</div>
+      <div class="t-body-sm" style="color:var(--accent);font-weight:600">✅ C#（企業友善）</div>
+    </div>
+    <div style="display:grid;grid-template-columns:2fr 2.2fr 2.2fr 2.2fr;gap:0;padding:.7vh 1vw;border-bottom:1px solid var(--grey-2);background:var(--grey-1)">
+      <div class="t-body-sm" style="font-weight:600">資料庫整合</div>
+      <div class="t-body-sm" style="color:var(--text-secondary)">❌</div>
+      <div class="t-body-sm" style="color:var(--text-secondary)">需自行整合</div>
+      <div class="t-body-sm" style="color:var(--accent);font-weight:600">✅ Oracle/MySQL 原生</div>
+    </div>
+    <div style="display:grid;grid-template-columns:2fr 2.2fr 2.2fr 2.2fr;gap:0;padding:.7vh 1vw;border-bottom:1px solid var(--grey-2);background:#fff">
+      <div class="t-body-sm" style="font-weight:600">Solver 抽象</div>
+      <div class="t-body-sm" style="color:var(--text-secondary)">綁定 Gurobi</div>
+      <div class="t-body-sm" style="color:var(--text-secondary)">綁定 CPLEX</div>
+      <div class="t-body-sm" style="color:var(--accent);font-weight:600">✅ OptEngine 可換</div>
+    </div>
+    <div style="display:grid;grid-template-columns:2fr 2.2fr 2.2fr 2.2fr;gap:0;padding:.7vh 1vw;border-bottom:1px solid var(--grey-2);background:var(--grey-1)">
+      <div class="t-body-sm" style="font-weight:600">準確率</div>
+      <div class="t-body-sm" style="color:var(--text-secondary)">未公開</div>
+      <div class="t-body-sm" style="color:var(--text-secondary)">未公開</div>
+      <div class="t-body-sm" style="color:var(--accent);font-weight:600">✅ 90.7%（NLP4LP）</div>
+    </div>
+    <div style="display:grid;grid-template-columns:2fr 2.2fr 2.2fr 2.2fr;gap:0;padding:.7vh 1vw;background:#fff">
+      <div class="t-body-sm" style="font-weight:600">開源</div>
+      <div class="t-body-sm" style="color:var(--text-secondary)">❌</div>
+      <div class="t-body-sm" style="color:var(--text-secondary)">❌</div>
+      <div class="t-body-sm" style="color:var(--accent);font-weight:600">✅ GitHub 公開</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+
+<!-- S16 Core Diff #1 AMPL -->
+<section class="slide" data-animate="grid-reveal">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">核心差異 ① · AMPL 中間層</div><div class="r">16 / 27</div></div>
+<div style="flex:1;display:grid;grid-template-columns:5fr 7fr;gap:3vw;align-items:start">
+  <div style="display:flex;flex-direction:column;gap:2.4vh">
+    <div><div class="t-cat accent" style="margin-bottom:1.2vh">差異化 #01</div>
+    <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.6vw,6vh);letter-spacing:-.025em;line-height:.96">AMPL<br/>通用 AML<br/>中間層</h2>
+    <div class="rule accent" style="margin-top:1.6vh"></div></div>
+    <div style="padding:1.6vh 1.4vw;background:var(--grey-1)">
+      <div class="t-cat" style="margin-bottom:.8vh;color:var(--text-helper)">商業產品做法</div>
+      <div style="font-family:var(--mono);font-size:max(13px,.82vw);line-height:1.7;color:var(--text-secondary)">NL → LLM → gurobipy<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;（Solver 綁定）</div>
+    </div>
+    <div style="padding:1.6vh 1.4vw;background:var(--accent);color:#fff">
+      <div class="t-cat" style="margin-bottom:.8vh;color:rgba(255,255,255,.75)">本研究做法</div>
+      <div style="font-family:var(--mono);font-size:max(13px,.82vw);line-height:1.7">NL → LLM → AMPL<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ C# OptEngine<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;（Solver 可換）</div>
+    </div>
+    <div style="padding:1.4vh 1.4vw;border:1px solid var(--grey-2)">
+      <div class="t-cat accent" style="margin-bottom:.6vh">唯一採用 AMPL 的框架</div>
+      <div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">學術框架（OptiMUS/OR-LLM）直接生成 gurobipy/PuLP，IBM 使用專屬 OPL，只有本研究用通用標準 AMPL。</div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:2vh">
+    <div class="t-cat" style="color:var(--text-helper);margin-bottom:.4vh">AMPL 的優勢</div>
+    <div style="display:flex;flex-direction:column;gap:.8vh">
+      <div style="padding:1.6vh 1.4vw;border-left:3px solid var(--accent)">
+        <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">① 可移植性（Portability）</div>
+        <div class="t-body-sm" style="margin-top:.4vh;line-height:1.7">生成的 <code style="background:var(--grey-1);padding:0 .3em;font-family:var(--mono)">.mod</code> 文件可移植到任何支援 AMPL 的 Solver（Gurobi / CPLEX / HiGHS / CPOPT）不被任一廠商鎖定。</div>
+      </div>
+      <div style="padding:1.6vh 1.4vw;border-left:3px solid var(--accent)">
+        <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">② 可讀性（Readability）</div>
+        <div class="t-body-sm" style="margin-top:.4vh;line-height:1.7">AMPL 語法接近數學符號，Human-in-the-Loop 驗證時，使用者能直接閱讀 .mod 文件確認模型正確性。</div>
+      </div>
+      <div style="padding:1.6vh 1.4vw;border-left:3px solid var(--accent)">
+        <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">③ 標準化中間層</div>
+        <div class="t-body-sm" style="margin-top:.4vh;line-height:1.7">LLM 只需學習生成 AMPL，不需對每個 Solver API 分別訓練。RAG knowledge base 以 AMPL templates 組織，更通用。</div>
+      </div>
+      <div style="padding:1.6vh 1.4vw;border-left:3px solid var(--accent)">
+        <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">④ 企業授權彈性</div>
+        <div class="t-body-sm" style="margin-top:.4vh;line-height:1.7">若 Gurobi 授權費太高，可切換 HiGHS（開源免費），OptEngine 的 Strategy Pattern 一行切換。</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S17 Core Diff #2 5-Stage Pipeline -->
+<section class="slide grey" data-animate="pipeline">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">核心差異 ② · 5-Stage Pipeline</div><div class="r">17 / 27</div></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:2.4vh">
+  <div><div class="t-cat accent" style="margin-bottom:.8vh">差異化 #02</div>
+  <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.6vw,6vh);letter-spacing:-.025em">5-Stage Transformation Pipeline · 比商業產品更細粒度</h2>
+  <div class="rule accent" style="margin-top:1.4vh"></div></div>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:1vw;flex:1;align-content:start">
+    <div data-anim="left" style="display:flex;flex-direction:column;gap:1vh;padding:1.6vh 1.2vw;background:var(--accent);color:#fff">
+      <div style="font-family:var(--mono);font-size:14px;letter-spacing:.12em;opacity:.8">STAGE 01</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1.05vw);line-height:1.2">Simplification</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(13px,.82vw);opacity:.88;line-height:1.6">去除冗餘描述，澄清模糊語義，簡化問題結構</div>
+      <div style="margin-top:auto;padding-top:1vh;border-top:1px solid rgba(255,255,255,.25);font-family:var(--mono);font-size:12px;opacity:.65">INPUT: 自然語言</div>
+    </div>
+    <div data-anim="left" style="display:flex;flex-direction:column;gap:1vh;padding:1.6vh 1.2vw;background:var(--ink);color:#fff">
+      <div style="font-family:var(--mono);font-size:14px;letter-spacing:.12em;opacity:.8">STAGE 02</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1.05vw);line-height:1.2">Standardization</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(13px,.82vw);opacity:.88;line-height:1.6">建立 Terminology Mapping Table，統一 OR 術語</div>
+      <div style="margin-top:auto;padding-top:1vh;border-top:1px solid rgba(255,255,255,.2);font-family:var(--mono);font-size:12px;opacity:.65">OUTPUT: 術語表</div>
+    </div>
+    <div data-anim="left" style="display:flex;flex-direction:column;gap:1vh;padding:1.6vh 1.2vw;background:var(--grey-1);border:1px solid var(--grey-2)">
+      <div style="font-family:var(--mono);font-size:14px;letter-spacing:.12em;opacity:.7">STAGE 03</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1.05vw);line-height:1.2">Key Info Extract</div>
+      <div class="t-body-sm" style="line-height:1.6">JSON 結構化：Sets / Params / Variables / Objective / Constraints</div>
+      <div style="margin-top:auto;padding-top:1vh;border-top:1px solid var(--grey-2);font-family:var(--mono);font-size:12px;color:var(--text-helper)">OUTPUT: JSON</div>
+    </div>
+    <div data-anim="left" style="display:flex;flex-direction:column;gap:1vh;padding:1.6vh 1.2vw;background:var(--grey-1);border:1px solid var(--grey-2)">
+      <div style="font-family:var(--mono);font-size:14px;letter-spacing:.12em;opacity:.7">STAGE 04</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1.05vw);line-height:1.2">AML Generation</div>
+      <div class="t-body-sm" style="line-height:1.6">生成 AMPL .mod + .dat 文件（RAG 補強）</div>
+      <div style="margin-top:auto;padding-top:1vh;border-top:1px solid var(--grey-2);font-family:var(--mono);font-size:12px;color:var(--text-helper)">OUTPUT: .mod/.dat</div>
+    </div>
+    <div data-anim="left" style="display:flex;flex-direction:column;gap:1vh;padding:1.6vh 1.2vw;background:var(--grey-1);border:1px solid var(--grey-2)">
+      <div style="font-family:var(--mono);font-size:14px;letter-spacing:.12em;opacity:.7">STAGE 05</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1.05vw);line-height:1.2">Code Synthesis</div>
+      <div class="t-body-sm" style="line-height:1.6">C# OptEngine 完整專案生成（8 個程式碼模組）</div>
+      <div style="margin-top:auto;padding-top:1vh;border-top:1px solid var(--grey-2);font-family:var(--mono);font-size:12px;color:var(--text-helper)">OUTPUT: C# Project</div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.4vw;margin-top:auto">
+    <div style="padding:1.4vh 1.4vw;background:#fff;border-left:3px solid var(--accent)">
+      <div class="t-cat accent" style="margin-bottom:.6vh">vs 商業產品「一步到位」</div>
+      <div class="t-body-sm" style="line-height:1.7">商業產品通常是 NL → Code（一步）。本研究分 5 步：每層獨立可驗證，Human-in-the-Loop 在 Stage 3/4 確認。</div>
+    </div>
+    <div style="padding:1.4vh 1.4vw;background:#fff;border-left:1px solid var(--grey-2)">
+      <div class="t-cat" style="color:var(--text-helper);margin-bottom:.6vh">RAG 在哪兩個 Stage 介入</div>
+      <div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">Stage 3（Key Info）和 Stage 4（AML）均有 RAG 補強。無 RAG 時執行率 0%，加 RAG 後 96.3%。</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S18 Core Diff #3 RAG + CoT -->
+<section class="slide" data-animate="grid-reveal">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">核心差異 ③ · RAG + Few-Shot CoT</div><div class="r">18 / 27</div></div>
+<div style="flex:1;display:grid;grid-template-columns:5fr 7fr;gap:3vw;align-items:start">
+  <div style="display:flex;flex-direction:column;gap:2.4vh">
+    <div><div class="t-cat accent" style="margin-bottom:1.2vh">差異化 #03</div>
+    <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.6vw,6vh);letter-spacing:-.025em;line-height:.96">RAG<br/>+ Few-Shot CoT<br/>雙重增強</h2>
+    <div class="rule accent" style="margin-top:1.6vh"></div></div>
+    <div style="display:grid;gap:1.2vh">
+      <div style="padding:2vh 1.4vw;background:var(--grey-1)">
+        <div class="t-cat accent" style="margin-bottom:.8vh">執行率對比（關鍵數據）</div>
+        <div style="display:flex;gap:2vw;align-items:end">
+          <div><div style="font-family:var(--sans);font-weight:800;font-size:min(5.6vw,9vh);color:var(--text-secondary);line-height:1">0<span style="font-size:.4em">%</span></div><div class="t-meta" style="color:var(--text-helper)">無 RAG</div></div>
+          <div style="font-family:var(--mono);font-size:20px;color:var(--accent);align-self:center">→</div>
+          <div><div style="font-family:var(--sans);font-weight:800;font-size:min(5.6vw,9vh);color:var(--accent);line-height:1">96.3<span style="font-size:.4em">%</span></div><div class="t-meta" style="color:var(--text-helper)">20-RAG</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:2vh">
+    <div>
+      <div class="t-cat" style="color:var(--text-helper);margin-bottom:1.2vh">RAG Knowledge Base 組成</div>
+      <div style="display:flex;flex-direction:column;gap:.8vh">
+        <div style="padding:1.4vh 1.4vw;border-left:3px solid var(--accent)">
+          <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1vw)">AML Model Templates</div>
+          <div class="t-body-sm" style="margin-top:.4vh;line-height:1.7">AMPL .mod 範例（LP / IP / MILP），涵蓋排班、資源分配、運輸、投資等問題類型，可持續擴充。</div>
+        </div>
+        <div style="padding:1.4vh 1.4vw;border-left:3px solid var(--accent)">
+          <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1vw)">API Code Documents</div>
+          <div class="t-body-sm" style="margin-top:.4vh;line-height:1.7">OptEngine C# API 使用範例，指引 Stage 5 生成正確的 BuildModel / BuildCVs / OptEngine.Solve() 呼叫。</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="t-cat" style="color:var(--text-helper);margin-bottom:1.2vh">Few-Shot CoT 設計</div>
+      <div style="display:flex;flex-direction:column;gap:.8vh">
+        <div style="padding:1.4vh 1.4vw;background:var(--grey-1)">
+          <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1vw)">每個 Stage 獨立 CoT 範例</div>
+          <div class="t-body-sm" style="margin-top:.4vh;line-height:1.7">不是泛用 prompt，而是 Stage 1–5 各有專屬示範，引導 LLM 在正確的粒度完成轉換。</div>
+        </div>
+        <div style="padding:1.4vh 1.4vw;background:var(--grey-1)">
+          <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1vw)">RAG 動態補充知識</div>
+          <div class="t-body-sm" style="margin-top:.4vh;line-height:1.7">根據問題類型，Vector DB 動態檢索最相關的 AMPL template（top-20 kNN）注入 prompt。</div>
+        </div>
+      </div>
+    </div>
+    <div style="padding:1.4vh 1.4vw;border:1px solid var(--grey-2)">
+      <div class="t-cat" style="color:var(--text-helper);margin-bottom:.6vh">商業產品對比</div>
+      <div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">Gurobi / IBM 均無 RAG 機制。本研究是學術框架中少數同時採用 RAG + Few-Shot CoT 雙重增強的實作。</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S19 Key Metrics -->
+<section class="slide dark" data-animate="grid-reveal">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l" style="color:rgba(255,255,255,.55)">本研究 · 技術指標</div><div class="r" style="color:rgba(255,255,255,.55)">19 / 27</div></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:3vh">
+  <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.6vw,6vh);letter-spacing:-.025em;color:#fff">實驗結果量化指標</h2>
+  <div style="height:1px;background:rgba(255,255,255,.2)"></div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid rgba(255,255,255,.2);flex:1;align-content:start">
+    <div style="padding:3vh 2vw;border-right:1px solid rgba(255,255,255,.15)">
+      <div style="font-family:var(--mono);font-size:14px;letter-spacing:.18em;color:rgba(255,255,255,.5);margin-bottom:1.6vh">ACCURACY</div>
+      <div style="font-family:var(--sans);font-weight:800;font-size:min(11vw,18vh);line-height:.88;letter-spacing:-.04em;color:var(--accent-bright)">90.7<span style="font-size:.28em;font-weight:500;opacity:.75;vertical-align:.5em">%</span></div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(16px,1.05vw);color:rgba(255,255,255,.7);margin-top:1.6vh;line-height:1.6">NLP4LP 269 題測試<br/>20-RAG + Gemini 2.0 Flash<br/>vs OptiMUS 86.6%</div>
+    </div>
+    <div style="padding:3vh 2vw;border-right:1px solid rgba(255,255,255,.15)">
+      <div style="font-family:var(--mono);font-size:14px;letter-spacing:.18em;color:rgba(255,255,255,.5);margin-bottom:1.6vh">EXEC RATE</div>
+      <div style="font-family:var(--sans);font-weight:800;font-size:min(11vw,18vh);line-height:.88;letter-spacing:-.04em;color:#fff">96.3<span style="font-size:.28em;font-weight:500;opacity:.75;vertical-align:.5em">%</span></div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(16px,1.05vw);color:rgba(255,255,255,.7);margin-top:1.6vh;line-height:1.6">程式碼可執行率<br/>無 RAG 時：0%<br/>有 RAG（20 筆）：96.3%</div>
+    </div>
+    <div style="padding:3vh 2vw">
+      <div style="font-family:var(--mono);font-size:14px;letter-spacing:.18em;color:rgba(255,255,255,.5);margin-bottom:1.6vh">BENCHMARK</div>
+      <div style="font-family:var(--sans);font-weight:800;font-size:min(11vw,18vh);line-height:.88;letter-spacing:-.04em;color:#fff">269<span style="font-size:.28em;font-weight:500;opacity:.75;vertical-align:.5em"> 題</span></div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(16px,1.05vw);color:rgba(255,255,255,.7);margin-top:1.6vh;line-height:1.6">NLP4LP Dataset<br/>IP / LP / MILP 混合<br/>平均求解 65 秒/題</div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1.4vw;margin-top:auto">
+    <div style="padding:1.4vh 1.4vw;background:rgba(255,255,255,.06)">
+      <div style="font-family:var(--mono);font-size:13px;letter-spacing:.16em;color:rgba(255,255,255,.5);margin-bottom:.6vh">ERROR TYPE #1 (60%)</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(15px,.96vw);color:rgba(255,255,255,.88)">Suboptimal Solution</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(13px,.82vw);color:rgba(255,255,255,.55);margin-top:.4vh">模型正確但解不是最優</div>
+    </div>
+    <div style="padding:1.4vh 1.4vw;background:rgba(255,255,255,.06)">
+      <div style="font-family:var(--mono);font-size:13px;letter-spacing:.16em;color:rgba(255,255,255,.5);margin-bottom:.6vh">ERROR TYPE #2 (28%)</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(15px,.96vw);color:rgba(255,255,255,.88)">Code Generation Error</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(13px,.82vw);color:rgba(255,255,255,.55);margin-top:.4vh">Stage 5 C# 程式碼錯誤</div>
+    </div>
+    <div style="padding:1.4vh 1.4vw;background:rgba(255,255,255,.06)">
+      <div style="font-family:var(--mono);font-size:13px;letter-spacing:.16em;color:rgba(255,255,255,.5);margin-bottom:.6vh">ERROR TYPE #3 (12%)</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(15px,.96vw);color:rgba(255,255,255,.88)">Model Generation Error</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(13px,.82vw);color:rgba(255,255,255,.55);margin-top:.4vh">AMPL 模型邏輯錯誤</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S20 Limitations -->
+<section class="slide" data-animate="grid-reveal">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">本研究 · 限制評估</div><div class="r">20 / 27</div></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:2.4vh">
+  <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.6vw,6vh);letter-spacing:-.025em">誠實限制評估 · 改善方向</h2>
+  <div class="rule accent"></div>
+  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:1.4vw;flex:1;align-content:start">
+    <div style="padding:2vh 1.6vw;background:var(--grey-1);display:flex;flex-direction:column;gap:1vh">
+      <div style="display:flex;justify-content:space-between;align-items:start">
+        <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">9.7% 錯誤率</div>
+        <div class="t-cat" style="color:var(--text-helper)">限制</div>
+      </div>
+      <div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">複雜語義/非標準結構仍失敗。Suboptimal Solution 占 60% 的錯誤，模型本身正確但解不是最優。</div>
+      <div style="margin-top:auto;padding-top:1vh;border-top:1px solid var(--grey-2)">
+        <div class="t-cat accent" style="margin-bottom:.4vh">改善方向</div>
+        <div class="t-body-sm" style="color:var(--text-secondary)">擴充 RAG knowledge base 的問題類型覆蓋；加入 Claude Extended Thinking 加強推理。</div>
+      </div>
+    </div>
+    <div style="padding:2vh 1.6vw;background:var(--grey-1);display:flex;flex-direction:column;gap:1vh">
+      <div style="display:flex;justify-content:space-between;align-items:start">
+        <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">無自動 Self-Repair</div>
+        <div class="t-cat" style="color:var(--text-helper)">限制</div>
+      </div>
+      <div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">目前錯誤需手動重試。OR-LLM-Agent 有 debug sub-agent 可自動修復 code error。</div>
+      <div style="margin-top:auto;padding-top:1vh;border-top:1px solid var(--grey-2)">
+        <div class="t-cat accent" style="margin-bottom:.4vh">改善方向</div>
+        <div class="t-body-sm" style="color:var(--text-secondary)">借鑒 OR-LLM-Agent，加入 Stage 6 自動 Debug Sub-agent（Claude Tool Use 可實作）。</div>
+      </div>
+    </div>
+    <div style="padding:2vh 1.6vw;background:var(--grey-1);display:flex;flex-direction:column;gap:1vh">
+      <div style="display:flex;justify-content:space-between;align-items:start">
+        <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">不支援特殊變數</div>
+        <div class="t-cat" style="color:var(--text-helper)">限制</div>
+      </div>
+      <div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">論文明確指出不支援 SOS（Special Ordered Sets）和半連續變數（Semi-continuous Variables）。</div>
+      <div style="margin-top:auto;padding-top:1vh;border-top:1px solid var(--grey-2)">
+        <div class="t-cat accent" style="margin-bottom:.4vh">改善方向</div>
+        <div class="t-body-sm" style="color:var(--text-secondary)">在 OptEngine 新增 SosConstraint / SemiContinuousConstraint class，擴充 AMPL template。</div>
+      </div>
+    </div>
+    <div style="padding:2vh 1.6vw;background:var(--grey-1);display:flex;flex-direction:column;gap:1vh">
+      <div style="display:flex;justify-content:space-between;align-items:start">
+        <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">平均 65 秒/題</div>
+        <div class="t-cat" style="color:var(--text-helper)">限制</div>
+      </div>
+      <div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">LLM API 5-Stage 串行呼叫加網路延遲。生產環境可能影響使用者體驗。</div>
+      <div style="margin-top:auto;padding-top:1vh;border-top:1px solid var(--grey-2)">
+        <div class="t-cat accent" style="margin-bottom:.4vh">改善方向</div>
+        <div class="t-body-sm" style="color:var(--text-secondary)">Stage 3 + Stage 4 可並行（無依賴）；相同問題 Cache AML 結果；長期評估本地 LLM。</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+
+<!-- S21 Part3 Section Divider -->
+<section class="slide dark" data-animate="hero">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l" style="color:rgba(255,255,255,.55)">PART 03</div><div class="r" style="color:rgba(255,255,255,.55)">21 / 27</div></div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:2.4vh">
+  <div class="t-cat" style="color:rgba(255,255,255,.55);letter-spacing:.3em">COMPANY GOALS</div>
+  <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(8vw,13.5vh);line-height:.93;letter-spacing:-.03em;color:#fff">公司<br/><span style="color:var(--accent-bright);font-style:italic">目標方向</span></h2>
+  <div style="height:1px;background:rgba(255,255,255,.18);margin-top:1.6vh"></div>
+  <div style="font-family:var(--sans),var(--sans-zh);font-size:max(17px,1.15vw);color:rgba(255,255,255,.75);max-width:46ch;line-height:1.6">目標一：Claude Code 建模（替換 LLM Backbone）<br/>目標二：Solver Parameter Tuning（LLM 驅動調參）</div>
+</div>
+</div>
+</section>
+
+<!-- S22 Goal 1: Claude Code Modeling -->
+<section class="slide" data-animate="grid-reveal">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">目標一 · Claude Code 建模</div><div class="r">22 / 27</div></div>
+<div style="flex:1;display:grid;grid-template-columns:5fr 7fr;gap:3vw;align-items:start">
+  <div style="display:flex;flex-direction:column;gap:2.4vh">
+    <div><div class="t-cat accent" style="margin-bottom:1.2vh">GOAL 01</div>
+    <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.6vw,6vh);letter-spacing:-.025em;line-height:.96">以 Claude<br/>替換 LLM<br/>Pipeline 核心</h2>
+    <div class="rule accent" style="margin-top:1.6vh"></div></div>
+    <div style="padding:1.6vh 1.4vw;background:var(--grey-1)">
+      <div class="t-cat" style="color:var(--text-helper);margin-bottom:.8vh">現狀</div>
+      <div class="t-body-sm" style="line-height:1.7">Gemini 2.0 Flash<br/>20-RAG · 90.7% 準確率</div>
+    </div>
+    <div style="padding:1.6vh 1.4vw;background:var(--accent);color:#fff">
+      <div class="t-cat" style="color:rgba(255,255,255,.75);margin-bottom:.8vh">目標</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(16px,1.05vw);line-height:1.7">Claude Sonnet 4.6（日常建模）<br/>Claude Opus 4.7 + Extended Thinking<br/>（複雜 MILP / 難題）</div>
+    </div>
+    <div style="padding:1.4vh 1.4vw;border:1px solid var(--grey-2)">
+      <div class="t-cat accent" style="margin-bottom:.6vh">預期目標</div>
+      <div class="t-body-sm" style="line-height:1.7">準確率從 90.7% 提升到 <strong>93%+</strong><br/>Code Generation Error 顯著降低<br/>JSON 輸出格式穩定性提升</div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:2vh">
+    <div class="t-cat" style="color:var(--text-helper);margin-bottom:.4vh">程式碼替換 · Gemini → Claude</div>
+    <div style="background:var(--ink);color:#fff;padding:2vh 1.6vw;font-family:var(--mono);font-size:max(12px,.76vw);line-height:1.75">
+      <div style="color:rgba(255,255,255,.4);margin-bottom:.4vh"># 現行：Gemini 2.0 Flash</div>
+      <div style="color:rgba(255,255,255,.55)">import google.generativeai as genai</div>
+      <div style="color:rgba(255,255,255,.55)">model = genai.GenerativeModel(</div>
+      <div style="color:rgba(255,255,255,.55)">&nbsp;&nbsp;"gemini-2.0-flash")</div>
+      <br/>
+      <div style="color:var(--accent-bright);margin-bottom:.4vh"># 改為：Claude Opus 4.7</div>
+      <div style="color:rgba(255,255,255,.75)">import anthropic</div>
+      <div style="color:rgba(255,255,255,.75)">client = anthropic.Anthropic(</div>
+      <div style="color:rgba(255,255,255,.75)">&nbsp;&nbsp;api_key="...")</div>
+      <br/>
+      <div style="color:rgba(255,255,255,.75)">response = client.messages.create(</div>
+      <div style="color:rgba(255,255,255,.75)">&nbsp;&nbsp;model=<span style="color:#FBBC05">"claude-opus-4-7"</span>,</div>
+      <div style="color:rgba(255,255,255,.75)">&nbsp;&nbsp;max_tokens=8192,</div>
+      <div style="color:rgba(255,255,255,.75)">&nbsp;&nbsp;thinking={</div>
+      <div style="color:rgba(255,255,255,.75)">&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#76b900">"type"</span>: <span style="color:#FBBC05">"enabled"</span>,</div>
+      <div style="color:rgba(255,255,255,.75)">&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#76b900">"budget_tokens"</span>: 10000</div>
+      <div style="color:rgba(255,255,255,.75)">&nbsp;&nbsp;},</div>
+      <div style="color:rgba(255,255,255,.75)">&nbsp;&nbsp;messages=[{<span style="color:#76b900">"role"</span>:<span style="color:#FBBC05">"user"</span>,</div>
+      <div style="color:rgba(255,255,255,.75)">&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#76b900">"content"</span>:few_shot_cot_prompt}]</div>
+      <div style="color:rgba(255,255,255,.75)">)</div>
+    </div>
+    <div style="padding:1.4vh 1.4vw;background:var(--grey-1)">
+      <div class="t-cat accent" style="margin-bottom:.6vh">Extended Thinking 的價值</div>
+      <div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">複雜 MILP 問題（多約束 + 多目標）Opus 4.7 可用更多 token 深度推理，對應論文中 Suboptimal Solution 和 Model Generation Error 兩類錯誤。</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S23 Gemini vs Claude -->
+<section class="slide grey" data-animate="grid-reveal">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">Gemini 2.0 Flash vs Claude · 對比</div><div class="r">23 / 27</div></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:2.4vh">
+  <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.4vw,5.8vh);letter-spacing:-.025em">LLM Backbone 選型分析</h2>
+  <div class="rule accent"></div>
+  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:0;flex:1;align-content:start">
+    <div style="padding:.6vh 1.4vw;background:var(--ink);color:#fff"><div style="font-family:var(--mono);font-size:14px;letter-spacing:.16em;opacity:.65">CURRENT · Gemini 2.0 Flash</div></div>
+    <div style="padding:.6vh 1.4vw;background:var(--accent);color:#fff"><div style="font-family:var(--mono);font-size:14px;letter-spacing:.16em;opacity:.85">TARGET · Claude Sonnet 4.6 / Opus 4.7</div></div>
+    <div style="padding:1.2vh 1.4vw;background:#fff;border-bottom:1px solid var(--grey-2)"><div class="t-cat" style="margin-bottom:.4vh;color:var(--text-helper)">Coding 能力</div><div class="t-body-sm">強，但 SWE-bench 分數未達業界最高</div></div>
+    <div style="padding:1.2vh 1.4vw;background:var(--grey-1);border-bottom:1px solid var(--grey-2)"><div class="t-cat accent" style="margin-bottom:.4vh">Coding 能力</div><div class="t-body-sm"><strong>Claude Sonnet 4.6：SWE-bench 72.7%（業界領先）</strong></div></div>
+    <div style="padding:1.2vh 1.4vw;background:#fff;border-bottom:1px solid var(--grey-2)"><div class="t-cat" style="margin-bottom:.4vh;color:var(--text-helper)">結構化輸出</div><div class="t-body-sm">良好（JSON 輸出時偶爾格式漂移）</div></div>
+    <div style="padding:1.2vh 1.4vw;background:var(--grey-1);border-bottom:1px solid var(--grey-2)"><div class="t-cat accent" style="margin-bottom:.4vh">結構化輸出</div><div class="t-body-sm"><strong>極強</strong>（遵循格式指令一致性業界最高之一）</div></div>
+    <div style="padding:1.2vh 1.4vw;background:#fff;border-bottom:1px solid var(--grey-2)"><div class="t-cat" style="margin-bottom:.4vh;color:var(--text-helper)">Context 長度</div><div class="t-body-sm">1M tokens（長文件分析強）</div></div>
+    <div style="padding:1.2vh 1.4vw;background:var(--grey-1);border-bottom:1px solid var(--grey-2)"><div class="t-cat accent" style="margin-bottom:.4vh">Context 長度</div><div class="t-body-sm">200K tokens（RAG 補充場景足夠）</div></div>
+    <div style="padding:1.2vh 1.4vw;background:#fff;border-bottom:1px solid var(--grey-2)"><div class="t-cat" style="margin-bottom:.4vh;color:var(--text-helper)">推理深度</div><div class="t-body-sm">一般 Chain-of-Thought</div></div>
+    <div style="padding:1.2vh 1.4vw;background:var(--grey-1);border-bottom:1px solid var(--grey-2)"><div class="t-cat accent" style="margin-bottom:.4vh">推理深度</div><div class="t-body-sm"><strong>Extended Thinking（Opus 4.7）</strong>，深度 MILP 推理</div></div>
+    <div style="padding:1.2vh 1.4vw;background:#fff;border-bottom:1px solid var(--grey-2)"><div class="t-cat" style="margin-bottom:.4vh;color:var(--text-helper)">API 政策</div><div class="t-body-sm">Google Cloud（資料可能用於訓練）</div></div>
+    <div style="padding:1.2vh 1.4vw;background:var(--grey-1);border-bottom:1px solid var(--grey-2)"><div class="t-cat accent" style="margin-bottom:.4vh">API 政策</div><div class="t-body-sm">Anthropic API，不使用 API 資料訓練模型</div></div>
+    <div style="padding:1.2vh 1.4vw;background:#fff"><div class="t-cat" style="margin-bottom:.4vh;color:var(--text-helper)">Tool Use</div><div class="t-body-sm">Function Calling 基本支援</div></div>
+    <div style="padding:1.2vh 1.4vw;background:var(--grey-1)"><div class="t-cat accent" style="margin-bottom:.4vh">Tool Use</div><div class="t-body-sm"><strong>Claude Computer Use + Tool Use</strong>，可直接結構化輸出 JSON</div></div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S24 5-Stage Claude Mapping -->
+<section class="slide" data-animate="pipeline">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">5-Stage Pipeline · Claude 對應優勢</div><div class="r">24 / 27</div></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:2.4vh">
+  <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.4vw,5.8vh);letter-spacing:-.025em">每個 Stage 的 Claude 替換優勢</h2>
+  <div class="rule accent"></div>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:1vw;flex:1;align-content:start;margin-top:.8vh">
+    <div data-anim="left" style="display:flex;flex-direction:column;gap:1vh;padding:1.6vh 1.2vw;border:1px solid var(--grey-2)">
+      <div style="font-family:var(--mono);font-size:13px;letter-spacing:.12em;color:var(--text-helper)">STAGE 01</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1.05vw)">Simplification</div>
+      <div class="t-body-sm" style="color:var(--text-secondary);line-height:1.6">去冗餘、澄清語義</div>
+      <div style="height:2px;background:var(--accent);margin:.6vh 0"></div>
+      <div class="t-body-sm" style="line-height:1.5">Claude 對模糊語義和歧義的理解能力強，指令遵循穩定。</div>
+    </div>
+    <div data-anim="left" style="display:flex;flex-direction:column;gap:1vh;padding:1.6vh 1.2vw;border:1px solid var(--grey-2)">
+      <div style="font-family:var(--mono);font-size:13px;letter-spacing:.12em;color:var(--text-helper)">STAGE 02</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1.05vw)">Standardization</div>
+      <div class="t-body-sm" style="color:var(--text-secondary);line-height:1.6">術語映射表</div>
+      <div style="height:2px;background:var(--accent);margin:.6vh 0"></div>
+      <div class="t-body-sm" style="line-height:1.5">Claude JSON 輸出格式遵循一致性高，Terminology Mapping Table 更穩定。</div>
+    </div>
+    <div data-anim="left" style="display:flex;flex-direction:column;gap:1vh;padding:1.6vh 1.2vw;background:var(--grey-1)">
+      <div style="font-family:var(--mono);font-size:13px;letter-spacing:.12em;color:var(--text-helper)">STAGE 03</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1.05vw)">Key Info Extract</div>
+      <div class="t-body-sm" style="color:var(--text-secondary);line-height:1.6">JSON 結構化</div>
+      <div style="height:2px;background:var(--accent);margin:.6vh 0"></div>
+      <div class="t-body-sm" style="line-height:1.5">Tool Use 可直接輸出結構化 JSON，Sets/Params/Variables 欄位不漂移。</div>
+    </div>
+    <div data-anim="left" style="display:flex;flex-direction:column;gap:1vh;padding:1.6vh 1.2vw;background:var(--grey-1)">
+      <div style="font-family:var(--mono);font-size:13px;letter-spacing:.12em;color:var(--text-helper)">STAGE 04</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1.05vw)">AML Generation</div>
+      <div class="t-body-sm" style="color:var(--text-secondary);line-height:1.6">AMPL .mod/.dat</div>
+      <div style="height:2px;background:var(--accent);margin:.6vh 0"></div>
+      <div class="t-body-sm" style="line-height:1.5">Claude 更擅長 formal language 生成。AMPL 語法嚴格，Claude 遵循度更高。</div>
+    </div>
+    <div data-anim="left" style="display:flex;flex-direction:column;gap:1vh;padding:1.6vh 1.2vw;background:var(--accent);color:#fff">
+      <div style="font-family:var(--mono);font-size:13px;letter-spacing:.12em;opacity:.75">STAGE 05</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(15px,1.05vw)">Code Synthesis</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(13px,.82vw);opacity:.8;line-height:1.6">C# OptEngine 生成</div>
+      <div style="height:2px;background:rgba(255,255,255,.4);margin:.6vh 0"></div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(13px,.82vw);opacity:.88;line-height:1.5"><strong>SWE-bench 72.7%</strong>：C# 程式碼品質顯著提升，Code Generation Error（現 28% 的錯誤）可大幅降低。</div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.4vw;margin-top:auto">
+    <div style="padding:1.4vh 1.4vw;background:var(--grey-1)">
+      <div class="t-cat accent" style="margin-bottom:.6vh">預期改善的兩類錯誤</div>
+      <div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">① Code Generation Error（現 28%）→ Stage 5 用 Claude，C# 品質↑<br/>② Incorrect Parameter Settings（20% of errors）→ Stage 3 JSON 更穩定</div>
+    </div>
+    <div style="padding:1.4vh 1.4vw;background:var(--grey-1)">
+      <div class="t-cat" style="color:var(--text-helper);margin-bottom:.6vh">A/B Test 計畫</div>
+      <div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">同一批 NLP4LP 題目，Gemini 2.0 Flash vs Claude Sonnet 4.6 vs Opus 4.7 三路比較。目標：準確率 &gt; 93%。</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S25 Goal 2: Solver Parameter Tuning -->
+<section class="slide grey" data-animate="grid-reveal">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">目標二 · Solver Parameter Tuning</div><div class="r">25 / 27</div></div>
+<div style="flex:1;display:grid;grid-template-columns:5fr 7fr;gap:3vw;align-items:start">
+  <div style="display:flex;flex-direction:column;gap:2.4vh">
+    <div><div class="t-cat accent" style="margin-bottom:1.2vh">GOAL 02</div>
+    <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.6vw,6vh);letter-spacing:-.025em;line-height:.96">LLM 驅動<br/>Solver<br/>Parameter Tuning</h2>
+    <div class="rule accent" style="margin-top:1.6vh"></div></div>
+    <div style="padding:1.6vh 1.4vw;background:#fff">
+      <div class="t-cat" style="color:var(--text-helper);margin-bottom:.8vh">問題</div>
+      <div class="t-body-sm" style="line-height:1.7">Gurobi 有數十個可調參數（MIPGAP / Presolve / MIPFocus / Cuts / Method），不同業務場景最佳設定差異大，手動調整耗時且需要 OR 專業知識。</div>
+    </div>
+    <div style="padding:1.6vh 1.4vw;background:#fff">
+      <div class="t-cat accent" style="margin-bottom:.8vh">現有機制（Gurobi 內建）</div>
+      <div style="font-family:var(--mono);font-size:max(13px,.8vw);line-height:1.75;color:var(--text-secondary)">grbtune（Parameter Tuning Tool）<br/>  → 自動搜尋參數組合<br/>  → 基於 benchmark 模型集<br/>  → 輸出推薦設定</div>
+    </div>
+    <div style="padding:1.6vh 1.4vw;background:var(--accent);color:#fff">
+      <div class="t-cat" style="color:rgba(255,255,255,.75);margin-bottom:.8vh">本研究目標（LLM 增強）</div>
+      <div style="font-family:var(--sans),var(--sans-zh);font-size:max(15px,1vw);line-height:1.7">Claude 分析 Gurobi Solver Log → 語義理解為什麼慢 → 推薦 EngineConfiguration 參數 → 縮短調參時間 30-50%</div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:2vh">
+    <div class="t-cat" style="color:var(--text-helper);margin-bottom:.4vh">Solver Log 包含的資訊</div>
+    <div style="background:var(--ink);color:#fff;padding:2vh 1.6vw;font-family:var(--mono);font-size:max(12px,.76vw);line-height:1.75">
+      <div style="color:var(--accent-bright)"># Gurobi Solver Log 範例</div>
+      <div style="color:rgba(255,255,255,.55)">Model statistics:</div>
+      <div style="color:rgba(255,255,255,.55)">&nbsp;&nbsp;Rows: 1240, Cols: 856, Nonzeros: 4312</div>
+      <br/>
+      <div style="color:rgba(255,255,255,.55)">Presolve: 412 rows, 298 cols removed</div>
+      <div style="color:rgba(255,255,255,.55)">LP relaxation: 1234.56</div>
+      <br/>
+      <div style="color:rgba(255,255,255,.55)">Node count: 12453</div>
+      <div style="color:rgba(255,255,255,.55)">Simplex iterations: 89234</div>
+      <div style="color:rgba(255,255,255,.55)">MIP gap: 12.3% → 3.2% → 1.1%</div>
+      <br/>
+      <div style="color:rgba(255,255,255,.55)">Cutting planes: Gomory 34,</div>
+      <div style="color:rgba(255,255,255,.55)">&nbsp;&nbsp;Cover 12, Clique 8, MIR 45</div>
+      <br/>
+      <div style="color:rgba(255,255,255,.55)">Time: Presolve 2.1s, LP 18.3s,</div>
+      <div style="color:rgba(255,255,255,.55)">&nbsp;&nbsp;MIP 94.7s (total 115.1s)</div>
+    </div>
+    <div style="padding:1.4vh 1.4vw;background:#fff;border-left:3px solid var(--accent)">
+      <div class="t-cat accent" style="margin-bottom:.6vh">參考研究</div>
+      <div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">2024-2025 研究顯示 Llama2-70b / Mixtral 可分析最佳化 log 並提供有效 hyperparameter 建議。Claude 的 reasoning 能力預期表現更好（Extended Thinking）。</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S26 LLM Tuning Flow + Code -->
+<section class="slide" data-animate="pipeline">
+<div class="canvas-card">
+<div class="chrome-min"><div class="l">Solver Tuning · 流程 + 程式碼整合</div><div class="r">26 / 27</div></div>
+<div style="flex:1;display:grid;grid-template-columns:6fr 6fr;gap:3vw;align-items:start">
+  <div style="display:flex;flex-direction:column;gap:2.4vh">
+    <h2 style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.2vw,5.4vh);letter-spacing:-.025em">LLM-Assisted Tuning · 四步流程</h2>
+    <div class="rule accent"></div>
+    <div style="display:flex;flex-direction:column;gap:.8vh;flex:1">
+      <div data-anim="left" style="padding:1.6vh 1.4vw;border-left:3px solid var(--accent);display:flex;flex-direction:column;gap:.4vh">
+        <div class="t-cat accent">STEP 01 · 輸入</div>
+        <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">送出 MILP 問題 + Solver Log</div>
+        <div class="t-body-sm" style="color:var(--text-secondary);line-height:1.6">將 Gurobi 上次求解的完整 log 連同 MILP 問題描述一起送給 Claude。</div>
+      </div>
+      <div data-anim="left" style="padding:1.6vh 1.4vw;border-left:3px solid var(--accent);display:flex;flex-direction:column;gap:.4vh">
+        <div class="t-cat accent">STEP 02 · 分析</div>
+        <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">Claude 語義分析瓶頸</div>
+        <div class="t-body-sm" style="color:var(--text-secondary);line-height:1.6">為什麼這個模型慢？Presolve 削減比例低？MIP gap 收斂過慢？Cutting planes 效果如何？</div>
+      </div>
+      <div data-anim="left" style="padding:1.6vh 1.4vw;border-left:3px solid var(--accent);display:flex;flex-direction:column;gap:.4vh">
+        <div class="t-cat accent">STEP 03 · 推薦</div>
+        <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">輸出 EngineConfiguration 參數</div>
+        <div class="t-body-sm" style="color:var(--text-secondary);line-height:1.6">直接生成可插入 OptEngine 的 C# 設定代碼，含參數解釋。</div>
+      </div>
+      <div data-anim="left" style="padding:1.6vh 1.4vw;border-left:1px solid var(--grey-2);display:flex;flex-direction:column;gap:.4vh">
+        <div class="t-cat" style="color:var(--text-helper)">STEP 04 · 驗證</div>
+        <div style="font-family:var(--sans),var(--sans-zh);font-weight:600;font-size:max(16px,1.1vw)">驗證改善效果</div>
+        <div class="t-body-sm" style="color:var(--text-secondary);line-height:1.6">套用新參數再次求解，比較求解時間與 MIP gap，更新 Knowledge Base。</div>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:2vh">
+    <div class="t-cat" style="color:var(--text-helper);margin-bottom:.4vh">OptEngine 整合 · C# 程式碼</div>
+    <div style="background:var(--ink);color:#fff;padding:2vh 1.6vw;font-family:var(--mono);font-size:max(12px,.76vw);line-height:1.8">
+      <div style="color:rgba(255,255,255,.4)">// 現有 OptEngine 已支援</div>
+      <div style="color:rgba(255,255,255,.75)">engine.EngineConfiguration(</div>
+      <div style="color:rgba(255,255,255,.75)">&nbsp;&nbsp;enableLog: <span style="color:#76b900">true</span>,  <span style="color:rgba(255,255,255,.35)">// 開啟 log</span></div>
+      <div style="color:rgba(255,255,255,.75)">&nbsp;&nbsp;exportSol: <span style="color:#76b900">true</span>,</div>
+      <div style="color:rgba(255,255,255,.75)">&nbsp;&nbsp;exportLP: <span style="color:#76b900">true</span></div>
+      <div style="color:rgba(255,255,255,.75)">);</div>
+      <br/>
+      <div style="color:var(--accent-bright)">// Claude 推薦後套用：</div>
+      <div style="color:rgba(255,255,255,.75)">engine.EngineConfiguration(</div>
+      <div style="color:rgba(255,255,255,.75)">&nbsp;&nbsp;MIPGAP: <span style="color:#FBBC05">0.01</span>,     <span style="color:rgba(255,255,255,.35)">// 精度需求</span></div>
+      <div style="color:rgba(255,255,255,.75)">&nbsp;&nbsp;Presolve: <span style="color:#FBBC05">2</span>,    <span style="color:rgba(255,255,255,.35)">// 激進 presolve</span></div>
+      <div style="color:rgba(255,255,255,.75)">&nbsp;&nbsp;MIPFocus: <span style="color:#FBBC05">1</span>,    <span style="color:rgba(255,255,255,.35)">// 優先找可行解</span></div>
+      <div style="color:rgba(255,255,255,.75)">&nbsp;&nbsp;Cuts: <span style="color:#FBBC05">2</span>,        <span style="color:rgba(255,255,255,.35)">// 強化切割</span></div>
+      <div style="color:rgba(255,255,255,.75)">&nbsp;&nbsp;Method: <span style="color:#FBBC05">2</span>      <span style="color:rgba(255,255,255,.35)">// Barrier 方法</span></div>
+      <div style="color:rgba(255,255,255,.75)">);</div>
+      <br/>
+      <div style="color:rgba(255,255,255,.35)">// LLM 讀取 log → 推薦下一版 config</div>
+    </div>
+    <div style="padding:1.4vh 1.4vw;background:var(--grey-1)">
+      <div class="t-cat accent" style="margin-bottom:.6vh">預期效益</div>
+      <div class="t-body-sm" style="line-height:1.7;color:var(--text-secondary)">特定業務 MILP 模型求解時間降低 <strong>30-50%</strong>，無需 OR 專家手動調參。參數調整知識沉澱到 Knowledge Base，長期積累。</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- S27 Closing -->
+<section class="slide split" data-animate="split-statement">
+<div class="canvas-card">
+<div class="split-half">
+  <div class="half b-accent" style="padding:5.6vh 3.6vw 4.4vh;justify-content:space-between;position:relative;overflow:hidden">
+    <canvas class="ascii-bg" aria-hidden="true"></canvas>
+    <div class="chrome-min" style="margin-bottom:0;position:relative;z-index:1"><div class="l">27 / 27</div><div class="r">CLOSING</div></div>
+    <div style="display:flex;flex-direction:column;gap:2vh;position:relative;z-index:1">
+      <div class="t-meta" style="color:rgba(255,255,255,.78);letter-spacing:.22em;margin-bottom:1.6vh">路線圖 · ROADMAP</div>
+      <h2 style="font-family:var(--sans),var(--sans-zh);font-size:min(7vw,12vh);line-height:.93;letter-spacing:-.025em;font-weight:200;color:#fff">Build.<br/>Tune.<br/><span style="font-style:italic;font-weight:300">Scale.</span></h2>
+      <div style="display:flex;flex-direction:column;gap:1vh;margin-top:1.4vh">
+        <div style="padding:1.2vh 1.2vw;background:rgba(255,255,255,.12)"><div style="font-family:var(--mono);font-size:13px;letter-spacing:.14em;opacity:.75">PHASE 1 · 短期</div><div style="font-family:var(--sans),var(--sans-zh);font-size:max(15px,1vw);color:#fff;margin-top:.3vh">LLM Backbone 升級：Gemini → Claude<br/>目標：準確率 90.7% → 93%+</div></div>
+        <div style="padding:1.2vh 1.2vw;background:rgba(255,255,255,.08)"><div style="font-family:var(--mono);font-size:13px;letter-spacing:.14em;opacity:.75">PHASE 2 · 中期</div><div style="font-family:var(--sans),var(--sans-zh);font-size:max(15px,1vw);color:#fff;margin-top:.3vh">Solver Parameter Tuning 上線<br/>目標：求解時間降低 30-50%</div></div>
+        <div style="padding:1.2vh 1.2vw;background:rgba(255,255,255,.06)"><div style="font-family:var(--mono);font-size:13px;letter-spacing:.14em;opacity:.75">PHASE 3 · 長期</div><div style="font-family:var(--sans),var(--sans-zh);font-size:max(15px,1vw);color:#fff;margin-top:.3vh">公司業務整合：ASP.NET Core API<br/>Oracle 資料 → OptEngine → 決策輔助</div></div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:end;border-top:1px solid rgba(255,255,255,.22);padding-top:2vh;position:relative;z-index:1">
+      <div class="t-meta" style="color:rgba(255,255,255,.62)">賴春伸 · NYCU 碩士</div>
+      <div class="t-meta" style="color:rgba(255,255,255,.62)">2026-05-26</div>
+    </div>
+  </div>
+  <div class="half" style="padding:5.6vh 3.6vw 4.4vh;justify-content:space-between">
+    <div class="chrome-min"><div class="l">KEY TAKEAWAYS</div><div class="r">03 POINTS</div></div>
+    <div style="display:flex;flex-direction:column;gap:0">
+      <div style="display:grid;grid-template-columns:auto 1fr;gap:2vw;align-items:start;padding:2.6vh 0;border-top:1px solid var(--border-subtle)">
+        <div style="font-family:var(--sans);font-weight:200;font-size:min(4.4vw,7.8vh);line-height:.9">01</div>
+        <div>
+          <h3 style="font-family:var(--sans),var(--sans-zh);font-weight:400;font-size:max(18px,1.8vw);line-height:1.2;letter-spacing:-.015em;margin-bottom:1vh">本研究技術已超越商業產品部分面向</h3>
+          <p style="font-family:var(--sans),var(--sans-zh);font-size:max(16px,.94vw);line-height:1.6;color:var(--text-secondary)">AMPL 通用中間層 + RAG + C# 原生 + Oracle 整合，這四點商業產品均無法同時達到。90.7% 準確率是有公開數字的最高值之一。</p>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:auto 1fr;gap:2vw;align-items:start;padding:2.6vh 0;border-top:1px solid var(--border-subtle)">
+        <div style="font-family:var(--sans);font-weight:200;font-size:min(4.4vw,7.8vh);line-height:.9">02</div>
+        <div>
+          <h3 style="font-family:var(--sans),var(--sans-zh);font-weight:400;font-size:max(18px,1.8vw);line-height:1.2;letter-spacing:-.015em;margin-bottom:1vh">Claude 替換 LLM 是低風險高收益</h3>
+          <p style="font-family:var(--sans),var(--sans-zh);font-size:max(16px,.94vw);line-height:1.6;color:var(--text-secondary)">只換 API 呼叫，RAG / 5-Stage Pipeline / OptEngine 架構完全不動。Claude SWE-bench 72.7% 直接對應 Stage 5 C# 程式碼品質提升。</p>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:auto 1fr;gap:2vw;align-items:start;padding:2.6vh 0;border-top:1px solid var(--border-subtle);border-bottom:2px solid var(--accent)">
+        <div style="font-family:var(--sans);font-weight:200;font-size:min(4.4vw,7.8vh);line-height:.9;color:var(--accent)">03</div>
+        <div>
+          <h3 style="font-family:var(--sans),var(--sans-zh);font-weight:400;font-size:max(18px,1.8vw);line-height:1.2;letter-spacing:-.015em;color:var(--accent);margin-bottom:1vh">你是這套系統的設計者</h3>
+          <p style="font-family:var(--sans),var(--sans-zh);font-size:max(16px,.94vw);line-height:1.6;color:var(--text-secondary)">沒有學習曲線。C# + Oracle = 公司 native。Web App 已存在，Cloudflare Tunnel 幾分鐘開放。這是你的競爭優勢。</p>
+        </div>
+      </div>
+    </div>
+    <div class="t-meta" style="color:var(--text-helper);text-align:right">github.com/zxcbig7/OMG-Modeling-Agent</div>
+  </div>
+</div>
+</div>
+</section>
+
+
+</div>
+
+<div id="nav"></div>
+
+<script>
+/* =============== WebGL 网格背景 (瑞士风专用) ===============
+   极简移动网格 + 微弱点阵叠加,营造"工业感、精准感"
+   - 主网格: 缓慢漂移的细线网格
+   - 次级: 鼠标附近的极细点阵微扰
+   - 颜色: 跟随主题(浅底深线 / 深底亮线),配合 mix-blend-mode
+*/
+const VS = `attribute vec2 position;void main(){gl_Position=vec4(position,0.0,1.0);}`;
+
+const FS = `precision highp float;
+uniform vec2 u_resolution;
+uniform float u_time;
+uniform vec2 u_mouse;
+uniform float u_dark; // 0 = light, 1 = dark
+uniform vec3 u_accent;
+
+float gridLine(vec2 uv, float spacing, float thickness){
+  vec2 g = abs(fract(uv / spacing) - 0.5);
+  float d = min(g.x, g.y);
+  return 1.0 - smoothstep(thickness - 0.005, thickness + 0.005, d);
+}
+
+float dot2(vec2 p){ return dot(p,p); }
+
+void main(){
+  vec2 uv = gl_FragCoord.xy / u_resolution.xy;
+  float aspect = u_resolution.x / u_resolution.y;
+  vec2 p = uv;
+  p.x *= aspect;
+
+  // 缓慢平移
+  vec2 drift = vec2(u_time * 0.008, u_time * 0.005);
+  vec2 gp = p + drift;
+
+  // 主细网格 (大间距)
+  float mainGrid = gridLine(gp, 0.12, 0.012);
+  // 次级网格 (更细更密)
+  float subGrid = gridLine(gp, 0.024, 0.04) * 0.4;
+
+  // 鼠标附近的强化
+  vec2 m = u_mouse;
+  m.x *= aspect;
+  float md = length(p - m);
+  float mInfluence = exp(-md * 4.0) * 0.5;
+
+  float gridStrength = (mainGrid + subGrid * 0.5) * (0.45 + mInfluence);
+
+  // 点阵 (作为基底)
+  vec2 dotGrid = fract(gp * 50.0) - 0.5;
+  float dotMask = 1.0 - smoothstep(0.05, 0.14, length(dotGrid));
+  // 用低频噪声调制点阵密度
+  float wave = sin(gp.x * 1.4 + u_time * 0.15) * cos(gp.y * 1.6 - u_time * 0.12);
+  dotMask *= smoothstep(-0.3, 0.6, wave) * 0.6;
+
+  // 颜色: 浅底用深线条,深底用浅线条;高亮处带 accent 痕迹
+  vec3 lineColor = mix(vec3(0.08), vec3(0.92), u_dark);
+  vec3 bgColor = mix(vec3(0.97, 0.97, 0.96), vec3(0.06, 0.06, 0.07), u_dark);
+
+  // accent 暗示 (鼠标附近偷渡一点 accent 色)
+  vec3 col = bgColor;
+  col = mix(col, lineColor, gridStrength * 0.55);
+  col = mix(col, lineColor, dotMask * 0.35);
+  col = mix(col, u_accent, mInfluence * 0.18);
+
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+const mouse={x:0.5,y:0.5};
+addEventListener('mousemove',e=>{mouse.x=e.clientX/innerWidth;mouse.y=1-e.clientY/innerHeight});
+
+function bootGL(canvasId, fsSrc){
+  const canvas=document.getElementById(canvasId);
+  const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});
+  if(!gl) return ()=>false;
+  const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);return sh};
+  const prog=gl.createProgram();
+  gl.attachShader(prog,mk(gl.VERTEX_SHADER,VS));
+  gl.attachShader(prog,mk(gl.FRAGMENT_SHADER,fsSrc));
+  gl.linkProgram(prog);gl.useProgram(prog);
+  const buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+  const pos=gl.getAttribLocation(prog,'position');
+  gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+  const lRes=gl.getUniformLocation(prog,'u_resolution');
+  const lT=gl.getUniformLocation(prog,'u_time');
+  const lM=gl.getUniformLocation(prog,'u_mouse');
+  const lD=gl.getUniformLocation(prog,'u_dark');
+  const lA=gl.getUniformLocation(prog,'u_accent');
+  const resize=()=>{
+    const d=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=innerWidth*d;canvas.height=innerHeight*d;
+    gl.viewport(0,0,canvas.width,canvas.height);
+  };
+  addEventListener('resize',resize);resize();
+
+  // 读取 CSS 变量,把 accent 颜色塞进 shader
+  function readAccent(){
+    const cs = getComputedStyle(document.documentElement);
+    const hex = cs.getPropertyValue('--accent').trim() || '#002FA7';
+    const m = hex.match(/^#([0-9a-f]{6})$/i);
+    if(!m) return [0, 0.18, 0.65];
+    const n = parseInt(m[1], 16);
+    return [((n>>16)&255)/255, ((n>>8)&255)/255, (n&255)/255];
+  }
+  let accent = readAccent();
+  let dark = 0;
+
+  return (tSec, isDark)=>{
+    if(isDark !== undefined) dark = isDark ? 1 : 0;
+    accent = readAccent();
+    gl.uniform2f(lRes,canvas.width,canvas.height);
+    gl.uniform1f(lT,tSec);
+    gl.uniform2f(lM,mouse.x,mouse.y);
+    gl.uniform1f(lD,dark);
+    gl.uniform3f(lA,accent[0],accent[1],accent[2]);
+    gl.drawArrays(gl.TRIANGLES,0,6);
+    return true;
+  };
+}
+// canvas-mode / low-power: skip WebGL draw loop (no active RAF loop)
+let darkMode=false;
+let gridCtrl=null, gridRAF=0, gridT0=Date.now();
+function startGrid(){
+  if(document.body.classList.contains('canvas-mode') || window.__lowPowerMode || gridRAF) return;
+  if(!gridCtrl) gridCtrl = bootGL('bg-grid',FS);
+  if(!gridCtrl) return;
+  gridT0=Date.now();
+  function loop(){
+    if(window.__lowPowerMode){gridRAF=0;return;}
+    const t=(Date.now()-gridT0)/1000;
+    gridCtrl(t, darkMode);
+    gridRAF=requestAnimationFrame(loop);
+  }
+  gridRAF=requestAnimationFrame(loop);
+}
+function stopGrid(){
+  if(gridRAF) cancelAnimationFrame(gridRAF);
+  gridRAF=0;
+}
+if(document.body.classList.contains('canvas-mode')){
+  const c=document.getElementById('bg-grid');
+  if(c) c.remove();
+}else{
+  startGrid();
+}
+addEventListener('swiss-low-power-change', e=>{e.detail.on ? stopGrid() : startGrid();});
+
+// =============== 导航 ===============
+const deck=document.getElementById('deck');
+const slides=deck.querySelectorAll('.slide');
+const nav=document.getElementById('nav');
+let idx=0,total=slides.length,lock=false;
+
+deck.style.width=(total*100)+'vw';
+
+slides.forEach((s,i)=>{
+  const b=document.createElement('button');
+  b.className='dot';b.dataset.i=i;b.setAttribute('aria-label','Page '+(i+1));
+  b.onclick=()=>go(i);
+  nav.appendChild(b);
+});
+
+function go(n){
+  if(lock)return;
+  idx=Math.max(0,Math.min(total-1,n));
+  window.__currentSlideIndex = idx;
+  deck.style.transform=`translateX(${-idx*100}vw)`;
+  nav.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active',i===idx));
+  const el=slides[idx];
+  const isDark = el.classList.contains('dark') || el.classList.contains('accent');
+  document.body.classList.toggle('dark-bg', isDark);
+  darkMode = isDark;
+  if(window.__playSlide) setTimeout(()=>window.__playSlide(idx), 450);
+  lock=true;setTimeout(()=>lock=false,700);
+}
+
+/* =============== ESC 索引视图 =============== */
+let overviewOn=false;
+const ov=document.createElement('div');
+ov.id='overview';
+ov.style.cssText='position:fixed;inset:0;z-index:100;background:rgba(250,250,248,.96);backdrop-filter:blur(12px);display:none;overflow-y:auto;padding:4vh 4vw';
+document.body.appendChild(ov);
+
+function buildOverview(){
+  ov.innerHTML='';
+  const grid=document.createElement('div');
+  grid.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:2vh 1.6vw;max-width:90vw;margin:0 auto';
+  slides.forEach((s,i)=>{
+    const card=document.createElement('div');
+    card.style.cssText='cursor:pointer;overflow:hidden;border:2px solid '+(i===idx?'var(--accent)':'rgba(0,0,0,.12)')+';transition:border-color .2s';
+    card.onmouseenter=()=>card.style.borderColor='rgba(0,0,0,.4)';
+    card.onmouseleave=()=>card.style.borderColor=i===idx?'var(--accent)':'rgba(0,0,0,.12)';
+    const wrap=document.createElement('div');
+    const isDark = s.classList.contains('dark') || s.classList.contains('accent');
+    wrap.style.cssText='width:100%;aspect-ratio:16/9;overflow:hidden;position:relative;pointer-events:none;background:'+(isDark?'var(--ink)':'var(--paper)');
+    const clone=s.cloneNode(true);
+    clone.style.cssText='width:100vw;height:100vh;transform:scale('+(1/4.5)+');transform-origin:top left;position:absolute;top:0;left:0;pointer-events:none';
+    wrap.appendChild(clone);
+    const label=document.createElement('div');
+    /* ESC 索引卡 label */
+  label.style.cssText='padding:6px 10px;font-family:var(--mono);font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);opacity:.7';
+    label.textContent=(i+1)+' / '+total;
+    card.appendChild(wrap);
+    card.appendChild(label);
+    card.onclick=()=>{toggleOverview();go(i)};
+    grid.appendChild(card);
+  });
+  ov.appendChild(grid);
+}
+
+function toggleOverview(){
+  overviewOn=!overviewOn;
+  if(overviewOn){buildOverview();ov.style.display='block';}
+  else{ov.style.display='none';}
+}
+
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();toggleOverview();return;}
+  if(e.key && e.key.toLowerCase()==='b' && !e.metaKey && !e.ctrlKey && !e.altKey){
+    e.preventDefault();
+    window.__setLowPowerMode(!window.__lowPowerMode);
+    return;
+  }
+  if(overviewOn)return;
+  if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '||e.key==='ArrowDown'){
+    if(window.__pipeAdvance && window.__pipeAdvance()) return;
+    go(idx+1);
+    return;
+  }
+  if(e.key==='ArrowLeft'||e.key==='PageUp'||e.key==='ArrowUp')go(idx-1);
+  if(e.key==='Home')go(0);
+  if(e.key==='End')go(total-1);
+});
+
+let wheelTO=null,wheelAcc=0;
+addEventListener('wheel',e=>{
+  wheelAcc+=e.deltaY+e.deltaX;
+  if(Math.abs(wheelAcc)>50){
+    if(wheelAcc>0 && window.__pipeAdvance && window.__pipeAdvance()){
+      wheelAcc=0;
+    }else{
+      go(idx+(wheelAcc>0?1:-1));wheelAcc=0;
+    }
+  }
+  clearTimeout(wheelTO);wheelTO=setTimeout(()=>wheelAcc=0,150);
+},{passive:true});
+
+let tx=0,ty=0;
+addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{
+  const dx=(e.changedTouches[0].clientX-tx);
+  const dy=(e.changedTouches[0].clientY-ty);
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){
+    if(dx<0 && window.__pipeAdvance && window.__pipeAdvance()) return;
+    go(idx+(dx<0?1:-1));
+  }
+},{passive:true});
+
+const initialSlideParam = new URLSearchParams(location.search).get('slide');
+const initialSlide = initialSlideParam ? Number(initialSlideParam) - 1 : 0;
+go(Number.isFinite(initialSlide) ? initialSlide : 0);
+</script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script>lucide.createIcons();</script>
+
+<!-- Motion One 动效引擎 (与原模板一致) -->
+<script type="module">
+let motion;
+try {
+  motion = await import('./assets/motion.min.js');
+} catch(e1) {
+  try {
+    motion = await import('https://cdn.jsdelivr.net/npm/motion@11.11.17/+esm');
+  } catch(e2) {
+    console.warn('[motion] local + CDN both failed, disabling animations', e1, e2);
+    document.querySelectorAll('[data-anim]').forEach(el=>{el.style.opacity='1';el.style.transform='none'});
+    document.querySelectorAll('[data-animate="pipeline"] [data-anim]').forEach(el=>el.style.opacity='1');
+  }
+}
+
+if(motion){
+  const { animate } = motion;
+  document.body.classList.add('motion-ready');
+
+  /* ============================================================
+     IBM Carbon Motion · 每个 recipe 服务一种表达
+     不是一刀切的 stagger,而是把动效绑在内容语义上
+     ============================================================ */
+  const EASE_PROD       = [.2, 0, .38, .9];
+  const EASE_ENTRY_EXP  = [0, 0, .3, 1];
+
+  const slides = [...document.querySelectorAll('.slide')];
+  let lastIdx = -1;
+
+  function resetAnims(slide){
+    slide.querySelectorAll('[data-anim]').forEach(el=>{
+      el.style.opacity='';
+      el.style.transform='';
+    });
+    /* 同时复位需要被 recipe 接管的元素 */
+    slide.querySelectorAll('.row-fill,.tl-node,.stack-block,.bar-tower,.sub-card,.col,.vrule,.kpi-cell')
+      .forEach(el=>{el.style.cssText = el.dataset._origCss || el.style.cssText;});
+  }
+
+  /* ---------- 通用工具 ---------- */
+  const fade = (el, opts={})=>animate(el,
+    {opacity:[0,1], y:[opts.y ?? 12, 0]},
+    {duration:opts.duration ?? .6, delay:opts.delay ?? 0,
+     easing:opts.easing ?? EASE_ENTRY_EXP});
+
+  /* ---------- recipe: hero · 封面索引 ----------
+     大编号一个个亮起 → 索引行最后落定 */
+  function rHero(slide, all){
+    const numRows = [...slide.querySelectorAll('.cover-row')];
+    const rest = all.filter(el=>!numRows.length || el !== numRows[0]);
+    /* 先入: chrome 240ms */
+    const chrome = slide.querySelector('.chrome-min');
+    if(chrome) animate(chrome, {opacity:[0,1]}, {duration:.24, easing:EASE_PROD});
+    /* 大编号 01/02/03 像点名一样依次亮 */
+    numRows.forEach((row, i)=>{
+      animate(row, {opacity:[0,1], x:[-12,0]},
+        {duration:.5, delay:.15 + i*.18, easing:EASE_ENTRY_EXP});
+    });
+    /* 索引底栏最后慢慢落定 */
+    const idx = slide.querySelector('[data-anim="line"]');
+    if(idx) fade(idx, {delay:.15 + numRows.length*.18 + .1, duration:.5, y:6});
+  }
+
+  /* ---------- recipe: progression · 1× → 10× → 1000× ----------
+     节点依次入场,每个节点的数字单独"递进生长"营造跃迁 */
+  function rProgression(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.6, y:10});
+
+    const nodes = [...slide.querySelectorAll('.tl-node')];
+    nodes.forEach((node, i)=>{
+      const base = .35 + i*.32;          /* 节点之间间隔大,营造时间感 */
+      /* 整个节点先轻微浮入 */
+      animate(node, {opacity:[0,1], y:[14, 0]},
+        {duration:.55, delay:base, easing:EASE_ENTRY_EXP});
+      /* 再让 multi(数字)从 .85 scale 弹到 1,延迟 100ms */
+      const multi = node.querySelector('.multi');
+      if(multi) animate(multi, {scale:[.92, 1], opacity:[0,1]},
+        {duration:.5, delay:base + .12, easing:EASE_ENTRY_EXP});
+    });
+
+    /* 底部 KPI 4 列最后落定,内部 60ms stagger */
+    const kpis = [...slide.querySelectorAll('.kpi-cell')];
+    kpis.forEach((cell, i)=>{
+      animate(cell, {opacity:[0,1], y:[8, 0]},
+        {duration:.4, delay:1.4 + i*.07, easing:EASE_PROD});
+    });
+  }
+
+  /* ---------- recipe: statement · 大宣言 ----------
+     左半屏标题逐行落下,右半屏 leaked 信息晚 600ms 进 */
+  function rStatement(slide, all){
+    const halves = [...slide.querySelectorAll('.half')];
+    if(halves.length === 2){
+      animate(halves[0], {opacity:[0,1], y:[18,0]},
+        {duration:.7, delay:0, easing:EASE_ENTRY_EXP});
+      animate(halves[1], {opacity:[0,1], y:[18,0]},
+        {duration:.7, delay:.6, easing:EASE_ENTRY_EXP});
+    } else {
+      /* P9 Index Card — 三行像盖章一样依次落 */
+      const head = slide.querySelector('[data-anim="line"]');
+      if(head) fade(head, {duration:.5, y:6});
+      const blocks = all.filter(el=>el !== head);
+      blocks.forEach((el, i)=>{
+        animate(el, {opacity:[0,1], y:[20,0]},
+          {duration:.55, delay:.25 + i*.18, easing:EASE_ENTRY_EXP});
+      });
+    }
+  }
+
+  /* ---------- recipe: grid-reveal · 五个定义 ----------
+     卡片按 nb-corner 序号 01→02→03→04→05→Σ 依次揭示 */
+  function rGridReveal(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.6, y:10});
+    const cards = [...slide.querySelectorAll('.sub-card')];
+    cards.forEach((card, i)=>{
+      animate(card, {opacity:[0,1], y:[20,0], scale:[.96, 1]},
+        {duration:.5, delay:.3 + i*.09, easing:EASE_ENTRY_EXP});
+    });
+  }
+
+  /* ---------- recipe: stack-build · 三层架构 ----------
+     中间 thin 先入 → 上层 fat skills 从顶推下 → 下层 application 从底推上 */
+  function rStackBuild(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.6, y:10});
+
+    const blocks = [...slide.querySelectorAll('.stack-block')];
+    /* 先入: 中间薄层(LAYER 02) */
+    if(blocks[1]) animate(blocks[1], {opacity:[0,1], scaleY:[.85, 1]},
+      {duration:.55, delay:.3, easing:EASE_ENTRY_EXP});
+    /* 上推下: LAYER 01 fat skills 从顶部 push down */
+    if(blocks[0]) animate(blocks[0], {opacity:[0,1], y:[-22, 0]},
+      {duration:.6, delay:.6, easing:EASE_ENTRY_EXP});
+    /* 下推上: LAYER 03 application 从底部 push up */
+    if(blocks[2]) animate(blocks[2], {opacity:[0,1], y:[22, 0]},
+      {duration:.6, delay:.6, easing:EASE_ENTRY_EXP});
+
+    const foot = slide.querySelector('.t-meta');
+    if(foot) animate(foot, {opacity:[0,1]}, {duration:.3, delay:1.3, easing:EASE_PROD});
+  }
+
+  /* ---------- recipe: measure-up · YC KPI 塔 ----------
+     塔从底部 scaleY 0→1 生长 + 数字最后弹入 */
+  function rMeasureUp(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.6, y:10});
+
+    const towers = [...slide.querySelectorAll('.bar-tower')];
+    towers.forEach((tower, i)=>{
+      const block = tower.querySelector('.body-block');
+      if(block){
+        block.style.transformOrigin = 'bottom center';
+        animate(block, {opacity:[0,1], scaleY:[.05, 1]},
+          {duration:.7, delay:.35 + i*.12, easing:EASE_ENTRY_EXP});
+      }
+      /* cap (顶部图标) 等柱体长好后弹入 */
+      const cap = tower.querySelector('.cap');
+      if(cap) animate(cap, {opacity:[0,1], y:[-8, 0]},
+        {duration:.4, delay:.85 + i*.12, easing:EASE_PROD});
+    });
+  }
+
+  /* ---------- recipe: bar-grow · 90% 价值分布 ----------
+     标题先入 → hairline 从中点向两侧 stroke draw → bar 依次 width 0→target → 数值 fade in */
+  function rBarGrow(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.6, y:10});
+
+    /* 中部 hairline:从 100% width 0 拉到 100% (transformOrigin: center) */
+    const midRow = slide.querySelector('[data-anim="up"]');
+    if(midRow){
+      const midLabel = midRow.querySelector('.t-cat');
+      const midLine = midRow.querySelector('div[style*="height:1px"]');
+      if(midLabel) animate(midLabel, {opacity:[0,1], x:[-8,0]},
+        {duration:.4, delay:.4, easing:EASE_PROD});
+      if(midLine){
+        midLine.style.transformOrigin = 'center';
+        animate(midLine, {opacity:[0,1], scaleX:[0, 1]},
+          {duration:.55, delay:.5, easing:EASE_ENTRY_EXP});
+      }
+    }
+
+    /* bar 行依次 width 增长 */
+    const fills = [...slide.querySelectorAll('.row-fill')];
+    const labels = [...slide.querySelectorAll('.row-lbl')];
+    const values = [...slide.querySelectorAll('.row-val')];
+    fills.forEach((fill, i)=>{
+      const target = fill.style.width;
+      fill.style.width = '0%';
+      if(labels[i]) animate(labels[i], {opacity:[0,1], x:[-12,0]},
+        {duration:.4, delay:.85 + i*.14, easing:EASE_PROD});
+      animate(fill, {width:['0%', target]},
+        {duration:.65, delay:.95 + i*.14, easing:EASE_ENTRY_EXP});
+      if(values[i]) animate(values[i], {opacity:[0,1]},
+        {duration:.3, delay:1.5 + i*.14, easing:EASE_PROD});
+    });
+  }
+
+  /* ---------- recipe: duo-mirror · Latent vs Deterministic ----------
+     左 80ms 入,vrule 从中心 scaleY 0→1,右 240ms 入 */
+  function rDuoMirror(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.6, y:10});
+
+    const cols = [...slide.querySelectorAll('.duo-compare .col')];
+    const vrule = slide.querySelector('.duo-compare .vrule');
+    if(cols[0]) animate(cols[0], {opacity:[0,1], x:[-24, 0]},
+      {duration:.65, delay:.4, easing:EASE_ENTRY_EXP});
+    if(vrule){
+      vrule.style.transformOrigin = 'center';
+      animate(vrule, {opacity:[0,1], scaleY:[0, 1]},
+        {duration:.55, delay:.55, easing:EASE_ENTRY_EXP});
+    }
+    if(cols[1]) animate(cols[1], {opacity:[0,1], x:[24, 0]},
+      {duration:.65, delay:.7, easing:EASE_ENTRY_EXP});
+
+    const foot = slide.querySelector('.t-meta');
+    if(foot) animate(foot, {opacity:[0,1]}, {duration:.3, delay:1.3, easing:EASE_PROD});
+  }
+
+  /* ---------- recipe: split-statement · 收尾 ----------
+     左黑半屏的 once / forever 错位入场;右白半屏 takeaway list 后跟 */
+  function rSplitStatement(slide, all){
+    const halves = [...slide.querySelectorAll('.half')];
+    /* 左黑半屏 — once 先入,forever 间隔 600ms */
+    if(halves[0]){
+      animate(halves[0], {opacity:[0,1]}, {duration:.4, easing:EASE_PROD});
+      const kpis = halves[0].querySelectorAll('.kpi-thin');
+      kpis.forEach((k, i)=>{
+        animate(k, {opacity:[0,1], y:[24,0]},
+          {duration:.7, delay:.25 + i*.55, easing:EASE_ENTRY_EXP});
+      });
+    }
+    /* 右白半屏 — list 三条依次入,在左侧 once 出现后开始 */
+    if(halves[1]){
+      animate(halves[1], {opacity:[0,1]}, {duration:.4, delay:.3, easing:EASE_PROD});
+      const items = halves[1].querySelectorAll('.takeaway-list li');
+      items.forEach((li, i)=>{
+        animate(li, {opacity:[0,1], x:[20, 0]},
+          {duration:.45, delay:1.0 + i*.12, easing:EASE_ENTRY_EXP});
+      });
+    }
+  }
+
+  /* ---------- recipe: timeline-walk · P11 横向 evolution ----------
+     标题先入 → 横轴虚线 scaleX 拉开(伪) → 5 个 dot 按年代依次 scale 入 → label 跟随 */
+  function rTimelineWalk(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.55, y:10});
+
+    const tl = slide.querySelector('.timeline-h');
+    if(tl) animate(tl, {opacity:[0,1]}, {duration:.4, delay:.35, easing:EASE_PROD});
+
+    const nodes = [...slide.querySelectorAll('.timeline-h .th-node')];
+    nodes.forEach((node, i)=>{
+      const base = .55 + i*.18;
+      const dot = node.querySelector('.dot');
+      const label = node.querySelector('.label');
+      if(dot){
+        dot.style.transformOrigin='center';
+        animate(dot, {opacity:[0,1], scale:[.2, 1]},
+          {duration:.45, delay:base, easing:EASE_ENTRY_EXP});
+      }
+      if(label){
+        const fromY = node.classList.contains('up') ? 8 : -8;
+        /* 保留 CSS 的水平居中 translateX(-50%),避免动效覆盖后 label 与 dot 错位 */
+        animate(label, {opacity:[0,1], transform:[`translate(-50%, ${fromY}px)`, 'translate(-50%, 0px)']},
+          {duration:.5, delay:base + .12, easing:EASE_ENTRY_EXP});
+      }
+    });
+
+    const foot = slide.querySelector('.t-meta');
+    if(foot) animate(foot, {opacity:[0,1]}, {duration:.3, delay:1.7, easing:EASE_PROD});
+  }
+
+  /* ---------- recipe: manifesto · P12 Form & Found ----------
+     副标先入 → 大字两段错峰落 → 底部 ink 通栏条从下推上 */
+  function rManifesto(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head){
+      const cat = head.querySelector('.t-cat');
+      const title = head.querySelector('div:nth-child(2)');
+      if(cat) animate(cat, {opacity:[0,1], x:[-10,0]},
+        {duration:.4, delay:.1, easing:EASE_PROD});
+      if(title) animate(title, {opacity:[0,1], y:[26, 0]},
+        {duration:.85, delay:.3, easing:EASE_ENTRY_EXP});
+    }
+    /* 底部 ink 条从下推入 */
+    const foot = [...slide.querySelectorAll('[data-anim="up"]')];
+    foot.forEach((el, i)=>{
+      animate(el, {opacity:[0,1], y:[40, 0]},
+        {duration:.75, delay:.85 + i*.12, easing:EASE_ENTRY_EXP});
+    });
+  }
+
+  /* ---------- recipe: three-forces · P13 ----------
+     左 ink hero 先入 → 右 3 张卡按 1/2/3 依次从右滑入 + 每张大数字单独弹入 */
+  function rThreeForces(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.5, y:8});
+
+    const grid = slide.querySelector('[data-anim="up"]');
+    if(grid) animate(grid, {opacity:[0,1]}, {duration:.3, delay:.3, easing:EASE_PROD});
+
+    const heroBlock = grid?.querySelector(':scope > div:first-child');
+    if(heroBlock) animate(heroBlock, {opacity:[0,1], x:[-26, 0]},
+      {duration:.6, delay:.4, easing:EASE_ENTRY_EXP});
+
+    const cards = grid ? [...grid.querySelectorAll(':scope > div:nth-child(2) > .card-fill')] : [];
+    cards.forEach((card, i)=>{
+      const base = .6 + i*.18;
+      animate(card, {opacity:[0,1], x:[28, 0]},
+        {duration:.6, delay:base, easing:EASE_ENTRY_EXP});
+      const num = card.querySelector(':scope > div:first-child');
+      if(num) animate(num, {opacity:[0,1], scale:[.7, 1]},
+        {duration:.5, delay:base + .15, easing:EASE_ENTRY_EXP});
+    });
+  }
+
+  /* ---------- recipe: loop-form · P14 自学闭环 ----------
+     左 4 步像台阶依次入 → 右环图节点按时钟顺序入 → 中心 improves scale 入 */
+  function rLoopForm(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.55, y:10});
+
+    const grid = slide.querySelector('[data-anim="up"]');
+    if(grid) animate(grid, {opacity:[0,1]}, {duration:.3, delay:.35, easing:EASE_PROD});
+
+    /* 左侧 4 步台阶,每步从左滑入 */
+    const steps = grid ? [...grid.querySelectorAll(':scope > div:first-child > div')] : [];
+    steps.forEach((step, i)=>{
+      animate(step, {opacity:[0,1], x:[-18, 0]},
+        {duration:.5, delay:.5 + i*.14, easing:EASE_ENTRY_EXP});
+    });
+
+    /* 右侧 SVG 节点 (4 个 circle + label) 按 01→04 顺序入 */
+    const svg = grid?.querySelector('svg');
+    if(svg){
+      const ring = svg.querySelector('circle:first-of-type');
+      if(ring) animate(ring, {opacity:[0,.25]}, {duration:.5, delay:.6, easing:EASE_PROD});
+
+      const nodeCircles = [...svg.querySelectorAll('circle')].slice(1);
+      nodeCircles.forEach((c, i)=>{
+        c.style.transformOrigin = `${c.getAttribute('cx')}px ${c.getAttribute('cy')}px`;
+        animate(c, {opacity:[0,1], scale:[.4, 1]},
+          {duration:.45, delay:.7 + i*.16, easing:EASE_ENTRY_EXP});
+      });
+
+      const arrows = [...svg.querySelectorAll('path[marker-end]')];
+      arrows.forEach((p, i)=>{
+        animate(p, {opacity:[0,1]},
+          {duration:.4, delay:.85 + i*.16, easing:EASE_PROD});
+      });
+
+      const center = [...svg.querySelectorAll('text')].slice(-2);
+      center.forEach((t, i)=>{
+        animate(t, {opacity:[0,1], scale:[.7, 1]},
+          {duration:.5, delay:1.55 + i*.1, easing:EASE_ENTRY_EXP});
+      });
+    }
+  }
+
+  /* ---------- recipe: matrix-fill · P15 skill 矩阵 ----------
+     标题入 → 12 张卡按对角线波 (i+j) 扫入 → 底部 20,000 大数字最后 fade 入 */
+  function rMatrixFill(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.55, y:10});
+
+    const matrix = slide.querySelector('[data-anim="up"]');
+    if(!matrix) return;
+    animate(matrix, {opacity:[0,1]}, {duration:.3, delay:.35, easing:EASE_PROD});
+
+    const cards = [...matrix.children];
+    const cols = 6;
+    cards.forEach((card, i)=>{
+      const row = Math.floor(i/cols), col = i%cols;
+      const wave = (row + col) * .055;
+      animate(card, {opacity:[0,1], y:[14, 0], scale:[.92, 1]},
+        {duration:.42, delay:.5 + wave, easing:EASE_ENTRY_EXP});
+    });
+
+    /* 底部 20,000 区块 */
+    const foot = [...slide.querySelectorAll('[data-anim="up"]')][1];
+    if(foot){
+      animate(foot, {opacity:[0,1], y:[18, 0]},
+        {duration:.7, delay:1.4, easing:EASE_ENTRY_EXP});
+      const bigNum = foot.querySelector('div:nth-child(1) > div:nth-child(2)');
+      if(bigNum) animate(bigNum, {opacity:[0,1], scale:[.94, 1]},
+        {duration:.7, delay:1.55, easing:EASE_ENTRY_EXP});
+    }
+  }
+
+  /* ---------- recipe: field-notes · P16 散点观察 ----------
+     标题入 → 6 张卡按"散点"乱序延迟入,微小旋转复位 */
+  function rFieldNotes(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.55, y:10});
+
+    const grid = slide.querySelector('[data-anim="up"]');
+    if(!grid) return;
+    animate(grid, {opacity:[0,1]}, {duration:.3, delay:.35, easing:EASE_PROD});
+
+    /* 散点顺序: 用一个稍微打乱的索引数组,营造"乱中有序"感 */
+    const order = [0, 3, 1, 4, 2, 5];
+    const cards = [...grid.children];
+    order.forEach((idx, i)=>{
+      const card = cards[idx];
+      if(!card) return;
+      animate(card, {opacity:[0,1], y:[18, 0], rotate:[(idx%2?-.6:.6), 0]},
+        {duration:.55, delay:.5 + i*.11, easing:EASE_ENTRY_EXP});
+    });
+  }
+
+  /* ---------- recipe: system-diagram · P17 三圆系统图 ----------
+     标题入 → SVG 三组图依次入 + 中间同心圆从外向内 scale 入 → 下方注释列依次入 */
+  function rSystemDiagram(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.55, y:10});
+
+    const stage = slide.querySelector('[data-anim="up"]');
+    if(!stage) return;
+    animate(stage, {opacity:[0,1]}, {duration:.3, delay:.35, easing:EASE_PROD});
+
+    const svgs = [...stage.querySelectorAll('svg')];
+    svgs.forEach((svg, i)=>{
+      const base = .55 + i*.22;
+      const circles = [...svg.querySelectorAll('circle')];
+      /* 中间是同心圆: 从外圈到内圈依次 scale 入 */
+      if(circles.length > 1){
+        circles.forEach((c, j)=>{
+          c.style.transformOrigin = `${c.getAttribute('cx')}px ${c.getAttribute('cy')}px`;
+          animate(c, {opacity:[0,1], scale:[.4, 1]},
+            {duration:.5, delay:base + j*.13, easing:EASE_ENTRY_EXP});
+        });
+      } else if(circles[0]){
+        circles[0].style.transformOrigin = `${circles[0].getAttribute('cx')}px ${circles[0].getAttribute('cy')}px`;
+        animate(circles[0], {opacity:[0,1], scale:[.4, 1]},
+          {duration:.5, delay:base, easing:EASE_ENTRY_EXP});
+      }
+      const labels = [...svg.querySelectorAll('text')];
+      labels.forEach((t, j)=>{
+        animate(t, {opacity:[0,1]},
+          {duration:.4, delay:base + .25 + j*.06, easing:EASE_PROD});
+      });
+    });
+
+    /* 下方注释列 */
+    const cols = [...stage.querySelectorAll(':scope > div:last-child > div')];
+    cols.forEach((col, i)=>{
+      animate(col, {opacity:[0,1], y:[12, 0]},
+        {duration:.45, delay:1.3 + i*.1, easing:EASE_ENTRY_EXP});
+    });
+  }
+
+  /* ---------- recipe: why-now · P18 三列 + 巨大底数 ----------
+     标题入 → 三列文本入 → 三个底部巨数 01/02/03 错峰 scale 落定 */
+  function rWhyNow(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.55, y:10});
+
+    const grid = slide.querySelector('[data-anim="up"]');
+    if(!grid) return;
+    animate(grid, {opacity:[0,1]}, {duration:.3, delay:.35, easing:EASE_PROD});
+
+    const cols = [...grid.children];
+    cols.forEach((col, i)=>{
+      const base = .5 + i*.16;
+      const body = col.querySelector(':scope > div:not(:last-child)');
+      const big = col.querySelector(':scope > div:last-child');
+      if(body) animate(body, {opacity:[0,1], y:[14, 0]},
+        {duration:.55, delay:base, easing:EASE_ENTRY_EXP});
+      if(big) animate(big, {opacity:[0,1], scale:[.7, 1]},
+        {duration:.7, delay:base + .35, easing:EASE_ENTRY_EXP});
+    });
+  }
+
+  /* ---------- recipe: four-cards · P19 4 列卡片 ----------
+     顶部红线 scaleX 0→1 → 标题入 → 4 卡按 01-04 依次入 */
+  function rFourCards(slide, all){
+    /* 顶部红线 */
+    const topRule = slide.querySelector('[data-anim="line"] > div:first-child');
+    if(topRule){
+      topRule.style.transformOrigin = 'left center';
+      animate(topRule, {opacity:[0,1], scaleX:[0, 1]},
+        {duration:.5, delay:.1, easing:EASE_ENTRY_EXP});
+    }
+
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head){
+      const title = head.querySelector(':scope > div:nth-child(2)');
+      if(title) animate(title, {opacity:[0,1], y:[14, 0]},
+        {duration:.55, delay:.4, easing:EASE_ENTRY_EXP});
+    }
+
+    const grid = slide.querySelector('[data-anim="up"]');
+    if(!grid) return;
+    animate(grid, {opacity:[0,1]}, {duration:.3, delay:.55, easing:EASE_PROD});
+
+    const cards = [...grid.children];
+    cards.forEach((card, i)=>{
+      animate(card, {opacity:[0,1], y:[18, 0]},
+        {duration:.55, delay:.7 + i*.13, easing:EASE_ENTRY_EXP});
+    });
+  }
+
+  /* ============ P20 · Stacked KPI Ledger · 4 行账单逐行点亮 + 行间发丝从左画 ============ */
+  function rStackedLedger(slide, all){
+    const ledger = slide.querySelector('[data-anim="ledger"]');
+    if(!ledger) return;
+    animate(ledger, {opacity:[0,1]}, {duration:.3, delay:.1, easing:EASE_PROD});
+
+    const rows = [...ledger.querySelectorAll('.ledger-row')];
+    rows.forEach((row, i)=>{
+      const base = .25 + i*.18;
+      const num   = row.querySelector('.ledger-num');
+      const label = row.querySelector('.ledger-label');
+      const icon  = row.querySelector('.ledger-icon');
+      if(num)   animate(num,   {opacity:[0,1], y:[20, 0]},   {duration:.7,  delay:base,        easing:EASE_ENTRY_EXP});
+      if(label) animate(label, {opacity:[0,1], x:[-12, 0]},  {duration:.55, delay:base + .12, easing:EASE_ENTRY_EXP});
+      if(icon)  animate(icon,  {opacity:[0,1], scale:[.6,1]},{duration:.55, delay:base + .22, easing:EASE_ENTRY_EXP});
+    });
+  }
+
+  /* ============ P21 · Tech Spec Sheet · 标题分行 / KPI 顶线画出 + count 风感 / 竖线弹起 / 底巨数 ============ */
+  function rTechSpec(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.5, y:8});
+
+    const main = slide.querySelector('[data-anim="up"]');
+    if(main){
+      animate(main, {opacity:[0,1]}, {duration:.3, delay:.25, easing:EASE_PROD});
+
+      /* 左大标题分行 */
+      const titleLines = main.querySelector(':scope > div:first-child > div:first-child');
+      if(titleLines){
+        animate(titleLines, {opacity:[0,1], y:[18, 0]}, {duration:.7, delay:.35, easing:EASE_ENTRY_EXP});
+      }
+      const titleNote = main.querySelector(':scope > div:first-child > div:nth-child(2)');
+      if(titleNote){
+        animate(titleNote, {opacity:[0,1], y:[10, 0]}, {duration:.5, delay:.95, easing:EASE_ENTRY_EXP});
+      }
+
+      /* 三 KPI · 顶线 scaleX + 数字 fade-up + 副文字 */
+      const kpis = [...main.querySelectorAll(':scope > div:not([data-anim]):not(:first-child)')];
+      kpis.forEach((kpi, i)=>{
+        const base = .55 + i*.18;
+        const topRule = kpi.querySelector(':scope > div:first-child');
+        if(topRule){
+          topRule.style.transformOrigin = 'left center';
+          animate(topRule, {scaleX:[0,1], opacity:[0,1]}, {duration:.5, delay:base, easing:EASE_ENTRY_EXP});
+        }
+        const num = kpi.querySelector('.kpi-num');
+        if(num) animate(num, {opacity:[0,1], y:[14, 0]}, {duration:.6, delay:base + .15, easing:EASE_ENTRY_EXP});
+        const otherKids = [...kpi.children].filter(el=>el !== topRule && el !== num);
+        otherKids.forEach((el, j)=>{
+          animate(el, {opacity:[0,1]}, {duration:.4, delay:base + .25 + j*.05, easing:EASE_PROD});
+        });
+      });
+
+    }
+
+    /* 底部 hero 区: 巨数 + goal + tags + 右下竖线 */
+    const hero = slide.querySelector('[data-anim="hero"]');
+    if(hero){
+      animate(hero, {opacity:[0,1]}, {duration:.3, delay:1.3, easing:EASE_PROD});
+      const bottomHero = hero.querySelector('.bottom-hero');
+      if(bottomHero) animate(bottomHero, {opacity:[0,1], y:[24, 0], scale:[.92, 1]}, {duration:.7, delay:1.4, easing:EASE_ENTRY_EXP});
+      const middle = hero.querySelector(':scope > div:nth-child(2)');
+      if(middle){
+        const kids = [...middle.children];
+        kids.forEach((el, i)=>{
+          if(el.style && el.style.background === 'var(--ink)'){
+            el.style.transformOrigin = 'left center';
+            animate(el, {scaleX:[0,1], opacity:[0,1]}, {duration:.5, delay:1.6 + i*.1, easing:EASE_ENTRY_EXP});
+          } else {
+            animate(el, {opacity:[0,1], y:[10, 0]}, {duration:.5, delay:1.55 + i*.1, easing:EASE_ENTRY_EXP});
+          }
+        });
+      }
+      /* 右下: 文字先入, 9 根竖线再从底部 scaleY 弹起 */
+      const right = hero.querySelector(':scope > div:nth-child(3)');
+      if(right){
+        const rightText = right.querySelector(':scope > div:last-child');
+        if(rightText) animate(rightText, {opacity:[0,1], y:[10, 0]}, {duration:.5, delay:1.85, easing:EASE_ENTRY_EXP});
+      }
+      const bars = slide.querySelectorAll('[data-anim="bars"] .vbar');
+      bars.forEach((bar, i)=>{
+        bar.style.transformOrigin = 'bottom';
+        animate(bar, {scaleY:[0,1], opacity:[0,1]}, {duration:.5, delay:2.0 + i*.04, easing:EASE_ENTRY_EXP});
+      });
+    }
+  }
+
+  /* ============ P22 · Image Hero · 图缓推 + 标题白块从左滑入 + 三 KPI 顶线画出 ============ */
+  function rImageHero(slide, all){
+    const img = slide.querySelector('[data-anim="img"] img');
+    if(img){
+      animate(img, {opacity:[0,1], scale:[1.06, 1]}, {duration:1.1, delay:.05, easing:EASE_ENTRY_EXP});
+    }
+
+    const titleBlock = slide.querySelector('[data-anim="title-block"]');
+    if(titleBlock){
+      titleBlock.style.transformOrigin = 'left center';
+      animate(titleBlock, {opacity:[0,1], scaleX:[0, 1]}, {duration:.7, delay:.45, easing:EASE_ENTRY_EXP});
+      const titleText = titleBlock.querySelector('div');
+      if(titleText) animate(titleText, {opacity:[0,1]}, {duration:.4, delay:.85, easing:EASE_PROD});
+    }
+
+    const kpiWrap = slide.querySelector('[data-anim="kpi"]');
+    if(kpiWrap){
+      animate(kpiWrap, {opacity:[0,1]}, {duration:.3, delay:.7, easing:EASE_PROD});
+
+      /* 段落 */
+      const para = kpiWrap.querySelector(':scope > div:first-child');
+      if(para) animate(para, {opacity:[0,1], y:[14, 0]}, {duration:.6, delay:.85, easing:EASE_ENTRY_EXP});
+
+      /* 三列 KPI · 顶线 scaleX + 数字升起 */
+      const cols = [...kpiWrap.querySelectorAll(':scope > div:nth-child(2) > div')];
+      cols.forEach((col, i)=>{
+        const base = 1.1 + i*.18;
+        const topRule = col.querySelector(':scope > div:first-child');
+        if(topRule){
+          topRule.style.transformOrigin = 'left center';
+          animate(topRule, {scaleX:[0,1], opacity:[0,1]}, {duration:.5, delay:base, easing:EASE_ENTRY_EXP});
+        }
+        const cat = col.querySelector('.t-meta');
+        if(cat) animate(cat, {opacity:[0,1]}, {duration:.4, delay:base + .15, easing:EASE_PROD});
+        const hero = col.querySelector('.kpi-hero');
+        if(hero) animate(hero, {opacity:[0,1], y:[18, 0]}, {duration:.7, delay:base + .25, easing:EASE_ENTRY_EXP});
+        const handled = new Set([topRule, cat, hero]);
+        [...col.children]
+          .filter(el => !handled.has(el))
+          .forEach((el, j)=>{
+            animate(el, {opacity:[0,1]}, {duration:.4, delay:base + .45 + j*.05, easing:EASE_PROD});
+          });
+      });
+    }
+  }
+
+  const RECIPES = {
+    'hero': rHero,
+    'progression': rProgression,
+    'statement': rStatement,
+    'grid-reveal': rGridReveal,
+    'stack-build': rStackBuild,
+    'measure-up': rMeasureUp,
+    'bar-grow': rBarGrow,
+    'duo-mirror': rDuoMirror,
+    'split-statement': rSplitStatement,
+    'timeline-walk': rTimelineWalk,
+    'manifesto': rManifesto,
+    'three-forces': rThreeForces,
+    'loop-form': rLoopForm,
+    'matrix-fill': rMatrixFill,
+    'field-notes': rFieldNotes,
+    'system-diagram': rSystemDiagram,
+    'why-now': rWhyNow,
+    'four-cards': rFourCards,
+    'stacked-ledger': rStackedLedger,
+    'tech-spec': rTechSpec,
+    'image-hero': rImageHero,
+  };
+
+  function revealStatic(slide){
+    resetAnims(slide);
+    document.getAnimations?.().forEach(a=>a.cancel());
+    slide.querySelectorAll('[data-anim],.row-fill,.tl-node,.stack-block,.bar-tower,.sub-card,.col,.vrule,.kpi-cell,.card-fill,.card-accent,.card-ink')
+      .forEach(el=>{
+        el.style.opacity='1';
+        el.style.transform='none';
+      });
+  }
+
+  function playSlide(i){
+    const slide = slides[i];
+    if(!slide) return;
+    lastIdx = i;
+
+    if(window.__lowPowerMode){
+      revealStatic(slide);
+      return;
+    }
+
+    resetAnims(slide);
+
+    /* 关键:[data-anim] 容器很多时候只是占位标记,真正的几何动画在子元素上.
+       默认强制 reveal 所有 [data-anim] 容器, recipe 想做块入场时用 motion 的 {opacity:[0,1]} 会自动覆盖 */
+    slide.querySelectorAll('[data-anim]').forEach(el=>{
+      el.style.opacity = '1';
+      el.style.transform = 'none';
+    });
+
+    const all = [...slide.querySelectorAll('[data-anim]')];
+    const recipe = slide.dataset.animate;
+    const fn = RECIPES[recipe];
+    if(fn){ fn(slide, all); return; }
+
+    /* fallback: 平凡 fade */
+    if(all.length) animate(all, {opacity:[0,1], y:[12,0]},
+      {duration:.6, delay:i=>i*.08, easing:EASE_ENTRY_EXP});
+  }
+
+  window.__playSlide = playSlide;
+  window.__pipeAdvance = ()=>false;  /* 当前 deck 不用 pipeline recipe */
+
+  playSlide(window.__currentSlideIndex || 0);
+}
+</script>
+
+<script>
+/* ============== ASCII 点阵呼吸场 · IKB 封面/封底专用 ==============
+   sin/cos 二维噪声场驱动字符显隐,营造工业仪表板的"涌动呼吸"质感.
+   纯 canvas 2D, mix-blend-mode:screen 让字符在 IKB 底色上自然发亮.
+   用法:在需要呼吸场的容器(.canvas-card 或 split .half.b-accent)内首位插入
+        <canvas class="ascii-bg" aria-hidden="true">,本脚本会自动扫描并启动. */
+(function(){
+  const canvases = [...document.querySelectorAll('canvas.ascii-bg')];
+  if(!canvases.length) return;
+
+  const PALETTE = '   ...:::---+++***◦◦••▢▣';
+  const CELL = 16;
+  const FONT_SIZE = 13;
+
+  function setup(c){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    if(rect.width < 4 || rect.height < 4) return false;
+    c.width = Math.round(rect.width * dpr);
+    c.height = Math.round(rect.height * dpr);
+    c.__dpr = dpr;
+    c.__w = rect.width;
+    c.__h = rect.height;
+    const ctx = c.getContext('2d');
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    const mono = (getComputedStyle(document.documentElement).getPropertyValue('--mono') || 'JetBrains Mono, monospace').trim();
+    ctx.font = `500 ${FONT_SIZE}px ${mono}`;
+    ctx.textBaseline = 'top';
+    c.__ctx = ctx;
+    return true;
+  }
+
+  function draw(c, t){
+    if(!c.__ctx) return;
+    const ctx = c.__ctx, w = c.__w, h = c.__h;
+    ctx.clearRect(0, 0, w, h);
+    const cols = Math.ceil(w / CELL);
+    const rows = Math.ceil(h / CELL);
+    for(let r=0; r<rows; r++){
+      for(let cc=0; cc<cols; cc++){
+        const n = (
+          Math.sin(cc * 0.18 + t) +
+          Math.sin(r * 0.24 - t * 0.7) +
+          Math.sin((cc + r) * 0.12 + t * 0.45) +
+          Math.sin(Math.hypot(cc - cols * 0.5, r - rows * 0.5) * 0.16 - t * 0.55)
+        ) / 4; // [-1, 1]
+        const v = (n + 1) / 2; // [0, 1]
+        if(v < 0.22) continue;
+        const idx = Math.min(PALETTE.length - 1, Math.floor(v * PALETTE.length));
+        const ch = PALETTE[idx];
+        if(ch === ' ') continue;
+        const alpha = 0.08 + (v - 0.22) * 0.55;
+        ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
+        ctx.fillText(ch, cc * CELL, r * CELL);
+      }
+    }
+  }
+
+  function resizeAll(){ canvases.forEach(setup); }
+  let pending = null;
+  window.addEventListener('resize', ()=>{
+    if(window.__lowPowerMode) return;
+    if(pending) cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(resizeAll);
+  }, {passive:true});
+
+  let t0 = performance.now();
+  let frame = 0, asciiRAF = 0, running = false;
+  function tick(now){
+    if(!running || window.__lowPowerMode){running=false;asciiRAF=0;return;}
+    const t = (now - t0) / 1000 * 0.55;
+    frame++;
+    canvases.forEach(c=>{
+      // 离屏 slide 降帧:每 4 帧渲染一次,在屏 slide 每帧渲染
+      const slide = c.closest('.slide');
+      const rect = slide ? slide.getBoundingClientRect() : null;
+      const onscreen = rect && rect.right > 0 && rect.left < window.innerWidth;
+      if(!onscreen && (frame & 3) !== 0) return;
+      draw(c, t);
+    });
+    asciiRAF = requestAnimationFrame(tick);
+  }
+  function start(){
+    if(running || window.__lowPowerMode) return;
+    resizeAll();
+    t0 = performance.now();
+    frame = 0;
+    running = true;
+    asciiRAF = requestAnimationFrame(tick);
+  }
+  function stop(){
+    running = false;
+    if(asciiRAF) cancelAnimationFrame(asciiRAF);
+    if(pending) cancelAnimationFrame(pending);
+    asciiRAF = 0;
+    pending = null;
+    canvases.forEach(c=>{
+      if(c.__ctx) c.__ctx.clearRect(0,0,c.__w || 0,c.__h || 0);
+    });
+  }
+  addEventListener('swiss-low-power-change', e=>{e.detail.on ? stop() : start();});
+  start();
+})();
+</script>
+</body>
+</html>
